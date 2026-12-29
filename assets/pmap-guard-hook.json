@@ -1,0 +1,32 @@
+{
+  "_comment": "Blocco hook di guardia per unity-project-mapper. NON e' un file di settings: copia solo l'oggetto 'hooks' nel .claude/settings.local.json DEL PROGETTO. Come installarlo, chi deve dare il consenso (opt-in: si chiede una volta; un blocco gia' presente si ripara senza chiedere), come compilare <PATH> e <PMAP>, la variante bash per macOS/Linux e le opzioni -> references/hook-setup.md. SessionStart: all'AVVIO controlla la dimensione dei file pmap e avvisa (PMAP GONFIO / INDICE / VECCHIO). All'avvio e non a fine sessione perche' a fine sessione i file gonfi sono gia' stati pagati per tutta la sessione e il contesto e' pieno: la potatura costerebbe il massimo proprio quando doveva costare poco. L'avviso NON autorizza l'housekeeping: la skill chiede all'utente se farlo ora o rimandare. PostToolUse: a ogni Edit/Write in pmap/ controlla SOLO il file appena scritto (-TouchedFile): se sfora chiede di potarlo subito (PMAP SFORATO); se e' un file di fine task e in INDEX restano topic incompleti li elenca (PMAP COPERTURA, al massimo una volta ogni 30 minuti per sessione). Due handler perche' il campo 'if' accetta una sola regola e serve a non lanciare lo script per i file fuori da pmap/. <PATH> = cartella assets/ di questa skill, con le barre /. <PMAP> = percorso assoluto di pmap/ in forma POSIX senza barra iniziale (c/Progetti/App/pmap -> Edit(//c/Progetti/App/pmap/**)). Mai **/pmap/**: si risolve dalla cartella corrente e, se la sessione parte da una sottocartella, l'hook tace. Se nel settings esiste gia' un SessionStart o un PostToolUse, aggiungi questi elementi in coda all'array, non sovrascrivere. Logica e soglie stanno in housekeeping-check.ps1 (e nel gemello housekeeping-check.sh), non qui. Hook Unity separato e indipendente da questo: preflight-play.ps1 (PreToolUse prima di ogni Play), istruzioni nell'header dello script.",
+  "hooks": {
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "powershell -NoProfile -ExecutionPolicy Bypass -File \"<PATH>/housekeeping-check.ps1\""
+          }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "Edit|Write",
+        "hooks": [
+          {
+            "type": "command",
+            "if": "Edit(//<PMAP>/**)",
+            "command": "powershell -NoProfile -ExecutionPolicy Bypass -File \"<PATH>/housekeeping-check.ps1\" -TouchedFile"
+          },
+          {
+            "type": "command",
+            "if": "Write(//<PMAP>/**)",
+            "command": "powershell -NoProfile -ExecutionPolicy Bypass -File \"<PATH>/housekeeping-check.ps1\" -TouchedFile"
+          }
+        ]
+      }
+    ]
+  }
+}
