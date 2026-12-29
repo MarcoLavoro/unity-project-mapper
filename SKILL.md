@@ -2,7 +2,7 @@
 name: unity-project-mapper
 description: >-
   Uses and maintains the `pmap/` architecture map of a Unity project: always-on INDEX + one file per topic in map/ + STATUS + CHANGELOG. Use it when the map exists, to CONSULT or UPDATE it: the task touches an unexplored topic (Grow), the architecture changed (new scene, manager, ScriptableObject, refactor), end of task with auto-update on, end-of-session handoff, or a `PMAP …` hook warning. Triggers: "read INDEX and continue", "update the map", «leggi INDEX e continua», «aggiorna la mappa». Map missing, to reconfigure or migrate → `unity-project-mapper-setup`. Not a Unity project → `project-mapper`.
-compatibility: Works on its own with the file reading and editing tools. The guard hooks are optional and need Windows PowerShell 5.1 or bash (macOS, Linux, Git Bash). Also optional: the Play preflight (PowerShell only) and a Unity MCP server with the Editor open.
+compatibility: Works on its own with the file reading and editing tools. The guard hooks are optional and need Windows PowerShell 5.1 or bash (macOS, Linux, Git Bash). Optional too are the Play preflight (PowerShell only) and a Unity MCP server with the Editor open.
 ---
 
 # Unity Project Mapper — use and maintenance
