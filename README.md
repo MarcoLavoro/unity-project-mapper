@@ -57,7 +57,7 @@ Then open a new Claude Code session. To have it in one project only, use `.claud
 To update it: `git -C "$HOME/.claude/skills/unity-project-mapper" pull`. The folder must keep the name `unity-project-mapper`.
 
 > [!NOTE]
-> The skill's own texts are in Italian. The `/unity-project-mapper` command works whatever language you write in; the English phrases below have not been tested.
+> The skill's instructions are in English; Claude answers in the language you write in. The phrases below have not been tested in a real session.
 
 ## How to use it
 
@@ -79,7 +79,7 @@ Once `unity-project-mapper-setup` has created the map:
 ## Requirements and limits
 
 - The skill has no dependencies. The size check needs Windows PowerShell 5.1 or bash, the pre-Play check needs PowerShell.
-- The map templates are in Italian.
+- Maps written in Italian by earlier versions keep working: they are not translated.
 - Unity has deprecated the MCP server bundled with the Editor (`com.unity.ai.assistant`) in favour of its CLI. The skill also works without MCP.
 - The pre-Play check reads undocumented internal Unity files: if their format changes, it stays silent.
 - This version hasn't been tested with a real Editor yet, nor on macOS or Linux.

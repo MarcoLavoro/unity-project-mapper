@@ -1,107 +1,108 @@
-# Template topic — un file per topic in `map/`
+# Topic template — one file per topic in `map/`
 
-> Ogni blocco sotto (tra le righe `=== map/… ===`) diventa **un file separato** in `pmap/map/`. Mai un file unico.
-> Crea solo i file dei topic esplorati; gli altri restano ⬜ in INDEX senza file (mai un file-segnaposto).
-> Topic esplorato in parte (🟡) → ultima riga del file: `Da esplorare: <sottofasi mancanti>`. Si toglie quando la fase è completa (✅).
-> **Stile voce** (obbligatorio): `` `File.cs:riga` — sintesi ≤ ~120 c `` (per scene/prefab: `Scena › Oggetto › Componente.campo`). Tabelle e bullet, niente paragrafi, niente esempi generici.
-> **Tetto ~6000 c per file**: oltre → sotto-topic `map/N.M-nome.md` + riga di routing in INDEX.
-> Header di ogni file: `# N · Titolo` + una riga `> Updated: {{DATE}} · Routing → ../INDEX.md`.
-> `🎮[RUNTIME]` = fatto verificabile solo in Play: marcalo inline, non indovinarlo dal codice. `[?]` = reference incerta.
-> **Segreti**: mai copiare valori-stringa sensibili (URL con token, key) → `[valore omesso: possibile secret]`. La mappa finisce in git.
+> Each block below (between the `=== map/… ===` lines) becomes **a separate file** in `pmap/map/`. Never a single file.
+> Create only the files of the topics you explored; the others stay ⬜ in INDEX without a file (never a placeholder file).
+> Topic explored in part (🟡) → last line of the file: `To explore: <missing sub-phases>`. Remove it when the phase is complete (✅).
+> **Entry style** (mandatory): `` `File.cs:line` — summary ≤ ~120 c `` (for scenes/prefabs: `Scene › Object › Component.field`). Tables and bullets, no paragraphs, no generic examples.
+> **Limit ~6000 c per file**: over it → sub-topic `map/N.M-name.md` + routing row in INDEX.
+> Header of every file: `# N · Title` + one line `> Updated: {{DATE}} · Routing → ../INDEX.md`.
+> New map: headings as below, entries in the user's language. Map that already exists: keep its headings.
+> `🎮[RUNTIME]` = a fact that can be checked only in Play: mark it inline, do not guess it from the code. `[?]` = uncertain reference.
+> **Secrets**: never copy sensitive string values (URLs with a token, keys) → `[value omitted: possible secret]`. The map ends up in git.
 
 === map/1-metadata.md ===
 
 # 1 · Metadata
 
-| Campo | Valore |
+| Field | Value |
 |---|---|
-| Unity version | {{UNITY_VERSION}} ({{LTS_O_NO}}) |
+| Unity version | {{UNITY_VERSION}} ({{LTS_OR_NOT}}) |
 | Render pipeline | {{RENDER_PIPELINE}} |
 | Input system | {{INPUT_SYSTEM}} |
 | Target platforms | {{TARGET_PLATFORMS}} |
 | Product / bundle version | {{PRODUCT_NAME}} · {{BUNDLE_VERSION}} |
 
-Package che cambiano come si lavora (non tutti):
+Packages that change how you work (not all of them):
 - `{{PACKAGE}}` {{VER}} — {{ROLE}}
 
-Embedded package (codice del progetto sotto `Packages/`, non upstream):
-- `Packages/{{NAME}}/` — {{COSA_CONTIENE}}
+Embedded packages (project code under `Packages/`, not upstream):
+- `Packages/{{NAME}}/` — {{WHAT_IT_HOLDS}}
 
 === map/2-scene-flow.md ===
 
 # 2 · Scene flow / inventory
 
 - Entry scene: `{{ENTRY_SCENE_PATH}}`
-- Scene loading: `{{File.cs}}:{{LINE}}` — {{API_O_WRAPPER}} · {{CONVENZIONE}}
+- Scene loading: `{{File.cs}}:{{LINE}}` — {{API_OR_WRAPPER}} · {{CONVENTION}}
 
-Boot (una riga per passo, frecce):
-- `{{Scena}}.unity` → `{{Manager}}.{{Init}}` → `{{LOAD_API}}("{{NEXT}}")`
+Boot (one line per step, arrows):
+- `{{Scene}}.unity` → `{{Manager}}.{{Init}}` → `{{LOAD_API}}("{{NEXT}}")`
 
-| Scene | Path | Ruolo (una riga) | In build |
+| Scene | Path | Role (one line) | In build |
 |---|---|---|---|
-| {{SCENE}} | `{{PATH}}` | {{ROLE}} | {{SI_NO}} |
+| {{SCENE}} | `{{PATH}}` | {{ROLE}} | {{YES_NO}} |
 
 === map/2.5-scene-composition.md ===
 
-# 2.5 · Scene composition  *(solo se Scene mapping = on; altrimenti `n/a` in INDEX, nessun file)*
+# 2.5 · Scene composition  *(only if Scene mapping = on; otherwise `n/a` in INDEX, no file)*
 
-> Solo scene **build-enabled**, solo **oggetti critici** (manager, UI root, wiring hub): mai dump di tutti i GameObject. Via MCP se on (`references/mcp-extraction.md`), altrimenti parse YAML.
-> Un blocco `## Scena` per scena mappata. File oltre ~6000 c → un file per scena `map/2.5.N-<scena>.md` (questo resta mini-indice scena → file).
+> **Build-enabled** scenes only, **critical objects** only (managers, UI roots, wiring hubs): never a dump of all the GameObjects. Through MCP if on (`references/mcp-extraction.md`), otherwise by parsing the YAML.
+> One `## Scene` block per mapped scene. File over ~6000 c → one file per scene `map/2.5.N-<scene>.md` (this one stays as a mini-index scene → file).
 
 ## `{{SCENE_PATH}}`
 
-Albero (oggetti rilevanti, max ~15 righe):
+Tree (relevant objects, ~15 lines at most):
 ```
 {{GAMEOBJECT_TREE}}
 ```
 
-| Oggetto | Componente | Campo | → Target |
+| Object | Component | Field | → Target |
 |---|---|---|---|
-| {{OBJ}} | {{COMPONENT}} | `{{FIELD}}` | {{TARGET_OBJ_O_ASSET}} |
+| {{OBJ}} | {{COMPONENT}} | `{{FIELD}}` | {{TARGET_OBJ_OR_ASSET}} |
 
 === map/3-architecture.md ===
 
 # 3 · Architecture
 
-Pattern in stack (dal più pervasivo; una riga ciascuno):
-- {{PATTERN}} — layer {{DOVE_OPERA}} — `{{File.cs}}`
+Patterns in the stack (most pervasive first; one line each):
+- {{PATTERN}} — layer {{WHERE_IT_WORKS}} — `{{File.cs}}`
 
-Manager cross-scene (`DontDestroyOnLoad`), in ordine di init:
+Cross-scene managers (`DontDestroyOnLoad`), in init order:
 
-| # | Manager | `file:riga` | Ruolo (una riga) | Dipende da |
+| # | Manager | `file:line` | Role (one line) | Depends on |
 |---|---|---|---|---|
 | 1 | {{NAME}} | `{{FILE}}` | {{ROLE}} | {{DEPS}} |
 
-DI *(solo se VContainer/Zenject)*: composition root `{{File.cs}}:{{LINE}}` · sub-scope `{{SUBSCOPE}}`
+DI *(only with VContainer/Zenject)*: composition root `{{File.cs}}:{{LINE}}` · sub-scope `{{SUBSCOPE}}`
 
-| Tipo | Lifetime | Note |
+| Type | Lifetime | Notes |
 |---|---|---|
-| {{TYPE}} | {{LIFETIME}} | {{NOTE}} |
+| {{TYPE}} | {{LIFETIME}} | {{NOTES}} |
 
-Critical systems (uno per riga; se uno cresce → `map/3.N-nome.md`):
-- 3.1 Save: `{{FILE}}:{{LINE}}` — {{STRATEGIA}} · trigger {{QUANDO}} · path runtime `{{PATH}}`
+Critical systems (one per line; if one grows → `map/3.N-name.md`):
+- 3.1 Save: `{{FILE}}:{{LINE}}` — {{STRATEGY}} · trigger {{WHEN}} · runtime path `{{PATH}}`
 - 3.2 Input: `{{FILE}}` — {{LEGACY_NEW_HYBRID}} · action map `{{PATH}}`
 - 3.3 Audio: `{{FILE}}` — {{MANAGER_POOLED_FMOD}} · mixer `{{PATH}}`
 - 3.4 UI: `{{FILE}}` — {{UGUI_UITOOLKIT}} · {{PATTERN}}
-- 3.5 Networking: `{{FILE}}` — {{NESSUNO_NGO_MIRROR_PHOTON}} · {{TOPOLOGIA}}
+- 3.5 Networking: `{{FILE}}` — {{NONE_NGO_MIRROR_PHOTON}} · {{TOPOLOGY}}
 
 === map/3.6-vr-interaction.md ===
 
-# 3.6 · VR & interaction  *(solo se XR rilevato; altrimenti `n/a` in INDEX, nessun file)*
+# 3.6 · VR & interaction  *(only if XR is detected; otherwise `n/a` in INDEX, no file)*
 
-> Campi SDK-agnostici: conta la meccanica input→gameplay, non l'SDK.
+> SDK-agnostic fields: what counts is the input→gameplay mechanics, not the SDK.
 
-- Rig / camera XR: `{{PREFAB_O_SCENA}}` — {{LOADER}} · tracking origin {{ORIGIN}}
-- Sistema mani: `{{FILE}}` — {{SKELETON}} · origine collider/capsule {{DA_DOVE}} {{🎮[RUNTIME]_SE_SOLO_IN_PLAY}}
+- XR rig / camera: `{{PREFAB_OR_SCENE}}` — {{LOADER}} · tracking origin {{ORIGIN}}
+- Hand system: `{{FILE}}` — {{SKELETON}} · colliders/capsules come from {{SOURCE}} {{🎮[RUNTIME]_IF_ONLY_IN_PLAY}}
 - Interaction tools: {{POKE_RAY_GRAB_DIRECT}} — `{{FILE}}`
-- Input → gameplay: `{{FILE}}:{{LINE}}` — {{COME_L_INPUT_DIVENTA_AZIONE}}
-- Accoppiamenti fragili: `{{FILE}}:{{LINE}}` — {{NOMI_HARDCODED_ASSUNZIONI_RUNTIME}}
+- Input → gameplay: `{{FILE}}:{{LINE}}` — {{HOW_INPUT_BECOMES_ACTION}}
+- Fragile couplings: `{{FILE}}:{{LINE}}` — {{HARDCODED_NAMES_RUNTIME_ASSUMPTIONS}}
 
 === map/4-scriptable-objects.md ===
 
 # 4 · ScriptableObject types
 
-| Type | `file` | Asset menu | N asset | Scopo (una riga) |
+| Type | `file` | Asset menu | N assets | Purpose (one line) |
 |---|---|---|---|---|
 | {{TYPE}} | `{{FILE}}` | {{MENU}} | {{N}} | {{PURPOSE}} |
 
@@ -109,12 +110,12 @@ Critical systems (uno per riga; se uno cresce → `map/3.N-nome.md`):
 
 # 5 · Asset loading
 
-| Strategia | Stato | Dove (`file` / cartella) | Note (una riga) |
+| Strategy | State | Where (`file` / folder) | Notes (one line) |
 |---|---|---|---|
-| Resources | {{N_ASSET}} | `Assets/Resources/` | {{NOTE}} |
-| Addressables | {{ATTIVO_O_NO}} | `{{PATH}}` | {{GRUPPI_PROFILI}} |
-| AssetBundles | {{USATO_O_NO}} | `{{FILE}}` | {{NOTE}} |
-| Streaming / remote | {{USATO_O_NO}} | `{{FILE}}` | {{NOTE}} |
+| Resources | {{N_ASSETS}} | `Assets/Resources/` | {{NOTES}} |
+| Addressables | {{ACTIVE_OR_NOT}} | `{{PATH}}` | {{GROUPS_PROFILES}} |
+| AssetBundles | {{USED_OR_NOT}} | `{{FILE}}` | {{NOTES}} |
+| Streaming / remote | {{USED_OR_NOT}} | `{{FILE}}` | {{NOTES}} |
 
 === map/6-conventions.md ===
 
@@ -122,16 +123,16 @@ Critical systems (uno per riga; se uno cresce → `map/3.N-nome.md`):
 
 - ScriptableObject: {{SUFFIX_PATTERN}}
 - Prefab: {{PREFIX_PATTERN}}
-- Server/Client split · partial · namespace: {{CONVENZIONE}}
+- Server/Client split · partial · namespace: {{CONVENTION}}
 
-Cartelle (solo primo livello sotto `Assets/`, una riga ciascuna):
+Folders (first level under `Assets/` only, one line each):
 - `Assets/{{DIR}}/` — {{PURPOSE}}
 
 === map/7-lessons.md ===
 
 # 7 · Lessons / gotcha
 
-> Solo fatti tracciabili. `[Inferito]` se dedotti dal codice (cita l'evidenza). Una riga ciascuno.
+> Traceable facts only. `[Inferred]` if deduced from the code (quote the evidence). One line each.
 
 - `{{FILE}}:{{LINE}}` — {{LESSON}}
 
@@ -143,17 +144,17 @@ Cartelle (solo primo livello sotto `Assets/`, una riga ciascuna):
 
 === map/9-quick-lookup.md ===
 
-# 9 · Quick-lookup "dove sta..."
+# 9 · Quick-lookup "where is..."
 
-| Cerchi | Vai a |
+| Looking for | Go to |
 |---|---|
-| Entry point applicazione | `{{FILE}}` + scena `{{ENTRY_SCENE}}` |
-| Aggiungere {{FEATURE_TYPE}} | {{PATTERN_UNA_RIGA}} |
-| Cambiare scena | `{{SCENE_LOAD_API}}` |
-| Evento globale (pub/sub) | `{{EVENT_SYSTEM}}` |
+| Application entry point | `{{FILE}}` + scene `{{ENTRY_SCENE}}` |
+| Adding {{FEATURE_TYPE}} | {{ONE_LINE_PATTERN}} |
+| Changing scene | `{{SCENE_LOAD_API}}` |
+| Global event (pub/sub) | `{{EVENT_SYSTEM}}` |
 | Save / load | `{{SAVE_API}}` |
-| Config bilanciamento | `{{CONFIG_ASSET_PATH}}` |
-| HUD / UI gameplay | `{{UI_FOLDER}}` |
-| Input giocatore | `{{INPUT_HANDLER}}` |
+| Balancing config | `{{CONFIG_ASSET_PATH}}` |
+| HUD / gameplay UI | `{{UI_FOLDER}}` |
+| Player input | `{{INPUT_HANDLER}}` |
 | Spawn / pooling | `{{POOLING_API}}` |
 | Cheat / debug | `{{DEBUG_FOLDER}}` |

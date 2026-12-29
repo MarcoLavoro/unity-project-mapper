@@ -1,12 +1,12 @@
 # CHANGELOG — PROJECT MAP
 
-> Append-only. Storia completa → `CHANGELOG.archive.md`.
-> Storia degli update alla mappa. **Append-only**: si aggiunge in testa (riga nuova subito sotto l'header della tabella, newest-first), non si legge nel flusso normale → si cerca con `Grep`. Fuori dal costo token ricorrente.
-> **Non si pota mai** (niente si perde). 2-tier: questo file = finestra LIVE (~15-20 voci recenti); oltre ~20000 c sposta le voci vecchie in `CHANGELOG.archive.md`. Dettaglio → `references/housekeeping-protocol.md` §C.
+> Append-only. Full history → `CHANGELOG.archive.md`.
+> History of the updates to the map. **Append-only**: add at the top (new row right under the table header, newest first); it is not read in the normal flow → look things up with `Grep`. Outside the recurring token cost.
+> **Never pruned** (nothing is lost). Two tiers: this file = LIVE window (~15-20 recent entries); over ~20000 c move the old entries to `CHANGELOG.archive.md`. Detail → `references/housekeeping-protocol.md` §C.
 >
-> **Regola voce = UNA riga titolo-livello** (~1 riga tabella, ≤ ~120 c per cella). Solo *cosa è cambiato nella mappa* + task. Il dettaglio (verifica Play, narrativa, tentativi, esiti) va in `STATUS.md`, **NON qui** — è ciò che gonfia. No emoji-narrativa, no paragrafi.
-> **Eccezione**: se una voce merita davvero una pagina (decisione architetturale grossa), mettila in `pmap/decisions/uNN.md` e nel CHANGELOG lascia solo la riga col link (`… — vedi decisions/uNN.md`). Eccezione rara, non il default.
+> **Entry rule = ONE title-level line** (~1 table row, ≤ ~120 c per cell). Only *what changed in the map* + task. The detail (Play verification, narrative, attempts, outcomes) goes in `STATUS.md`, **NOT here** — that is what bloats it. No emoji storytelling, no paragraphs.
+> **Exception**: if an entry really deserves a page (a big architectural decision), put it in `pmap/decisions/uNN.md` and leave only the row with the link in the CHANGELOG (`… — see decisions/uNN.md`). A rare exception, not the default.
 
-| Data | Topic | Cosa è cambiato | Task/contesto |
+| Date | Topic | What changed | Task/context |
 |---|---|---|---|
-| {{DATE}} | — | Mappa generata ({{MODE}}, depth {{DEPTH}}) | discovery iniziale |
+| {{DATE}} | — | Map generated ({{MODE}}, depth {{DEPTH}}) | initial discovery |

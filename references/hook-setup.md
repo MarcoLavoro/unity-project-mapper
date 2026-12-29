@@ -1,68 +1,68 @@
-# Hook di guardia pmap — installazione e portabilità
+# pmap guard hooks — installation and portability
 
-Serve al setup e alla riconfigurazione (`unity-project-mapper-setup`), non alla manutenzione quotidiana. Chi usa la mappa non ha bisogno di leggerlo: gli avvisi `PMAP …` dicono già cosa aprire.
+For the setup and the reconfiguration (`unity-project-mapper-setup`), not for daily maintenance. Whoever uses the map does not need to read it: the `PMAP …` warnings already say what to open.
 
-## Cosa c'è e dove vive la logica
+## What there is and where the logic lives
 
-| File (in `assets/`) | Cosa è |
+| File (in `assets/`) | What it is |
 |---|---|
-| `housekeeping-check.ps1` | Lo script di guardia per Windows (PowerShell 5.1). Soglie e testi degli avvisi stanno qui: un posto solo. |
-| `housekeeping-check.sh` | Lo stesso script per macOS, Linux e Git Bash: stesse soglie, stessi avvisi. Sono due file per non obbligare a installare PowerShell fuori da Windows; chi cambia una soglia la cambia in entrambi. |
-| `pmap-guard-hook.json` | Il blocco `hooks` da copiare nel `settings.local.json` del progetto. Non contiene logica. |
+| `housekeeping-check.ps1` | The guard script for Windows (PowerShell 5.1). Limits and warning texts live here: one place only. |
+| `housekeeping-check.sh` | The same script for macOS, Linux and Git Bash: same limits, same warnings. They are two files so nobody has to install PowerShell outside Windows; whoever changes a limit changes it in both. |
+| `pmap-guard-hook.json` | The `hooks` block to copy into the project's `settings.local.json`. It holds no logic. |
 
-Lo script ha due modi, e non blocca mai (esce sempre 0, scrive solo un avviso in contesto):
+The script has two modes, and never blocks (it always exits 0 and only writes a warning into the context):
 
-| Modo | Evento | Guarda | Avvisi |
+| Mode | Event | Looks at | Warnings |
 |---|---|---|---|
-| default | `SessionStart` | tutta `pmap/` | `PMAP GONFIO`, `PMAP INDICE`, `PMAP VECCHIO` |
-| `-TouchedFile` | `PostToolUse` su `Edit`/`Write` | solo il file appena scritto | `PMAP SFORATO`, `PMAP COPERTURA` |
+| default | `SessionStart` | the whole `pmap/` | `PMAP BLOATED`, `PMAP UNINDEXED`, `PMAP LEGACY` |
+| `-TouchedFile` | `PostToolUse` on `Edit`/`Write` | only the file just written | `PMAP OVERSIZE`, `PMAP COVERAGE` |
 
-`pmap/` lo trova da solo in `<root>/.claude/pmap`, `<root>/.opencode/pmap` e `<root>/pmap` (se ce n'è più d'una: quella con l'`INDEX.md` più recente).
+It finds `pmap/` by itself in `<root>/.claude/pmap`, `<root>/.opencode/pmap` and `<root>/pmap` (if there is more than one: the one with the most recent `INDEX.md`). It reads file names, coverage markers and dates, not headings: maps written in Italian are checked the same way.
 
-## Consenso: una regola sola
+## Consent: one rule only
 
-L'hook modifica `.claude/settings.local.json` del progetto e fa girare uno script a ogni sessione: serve un sì esplicito dell'utente, chiesto **una volta**.
+The hook changes the project's `.claude/settings.local.json` and runs a script every session: it needs an explicit yes from the user, asked **once**.
 
-- **Hook assente** (primo setup, o §F di `reconfigure-protocol.md`): chiedi, spiegando in una riga cosa fa. No → non insistere e non richiederlo; scrivi nel report come attivarlo dopo.
-- **Hook già presente** (anche con path rotto o `<PATH>` mai sostituito): il consenso c'è già stato. Riparalo senza chiedere e dillo nel report.
-- **Sessione non interattiva** (`-p`, subagent, background): non installare nulla. Riparare un blocco esistente è ammesso.
+- **Hook missing** (first setup, or §F of `reconfigure-protocol.md`): ask, explaining in one line what it does. No → do not insist and do not ask again; write in the report how to turn it on later.
+- **Hook already present** (even with a broken path or `<PATH>` never replaced): consent has already been given. Repair it without asking and say so in the report.
+- **Non-interactive session** (`-p`, subagent, background): install nothing. Repairing an existing block is allowed.
 
-## Installazione
+## Installation
 
-1. **Trova la cartella `assets/` vera.** È quella accanto a questa `references/`: usa il percorso reale da cui hai letto questo file. Non darla per scontata in `<ProjectRoot>/.claude/skills/`: la skill può essere installata nella home dell'utente o da un plugin.
-2. **Copia il blocco `hooks`** di `assets/pmap-guard-hook.json` in `<ProjectRoot>/.claude/settings.local.json` (non in `settings.json`: i percorsi assoluti sono della macchina e non si committano). Il file esiste già → aggiungi ogni elemento in coda agli array `SessionStart` e `PostToolUse`, senza toccare quello che c'è. `_comment` non si copia.
-3. **Sostituisci i segnaposto**:
-   - `<PATH>` → percorso assoluto di `assets/`, con le barre `/` anche su Windows (`C:/Users/me/.claude/skills/unity-project-mapper/assets`). Il comando passa da una shell: le `\` andrebbero raddoppiate nel JSON e si rompono facilmente.
-   - `<PMAP>` → percorso assoluto di `pmap/` in forma POSIX senza la barra iniziale: `C:\Progetti\App\pmap` → `Edit(//c/Progetti/App/pmap/**)`; `/home/me/app/pmap` → `Edit(//home/me/app/pmap/**)`. Non usare `**/pmap/**`: si risolve dalla cartella corrente e, se la sessione parte da una sottocartella, l'hook tace.
-4. **Verifica**: il JSON si carica (`python -m json.tool .claude/settings.local.json`) e il comando, lanciato a mano dalla root del progetto, esce 0 con output vuoto oppure una riga JSON che contiene `PMAP …`.
-5. `SessionStart` vale dalla sessione successiva; `PostToolUse` di norma subito.
+1. **Find the real `assets/` folder.** It is the one next to this `references/`: use the actual path you read this file from. Do not assume it is in `<ProjectRoot>/.claude/skills/`: the skill can be installed in the user's home or by a plugin.
+2. **Copy the `hooks` block** of `assets/pmap-guard-hook.json` into `<ProjectRoot>/.claude/settings.local.json` (not into `settings.json`: absolute paths belong to the machine and are not committed). If the file already exists → append each element to the `SessionStart` and `PostToolUse` arrays, without touching what is there. `_comment` is not copied.
+3. **Replace the placeholders**:
+   - `<PATH>` → absolute path of `assets/`, with `/` slashes on Windows too (`C:/Users/me/.claude/skills/unity-project-mapper/assets`). The command goes through a shell: `\` would have to be doubled in the JSON and breaks easily.
+   - `<PMAP>` → absolute path of `pmap/` in POSIX form without the leading slash: `C:\Projects\App\pmap` → `Edit(//c/Projects/App/pmap/**)`; `/home/me/app/pmap` → `Edit(//home/me/app/pmap/**)`. Do not use `**/pmap/**`: it resolves from the current folder and, if the session starts from a subfolder, the hook stays silent.
+4. **Check**: the JSON loads (`python -m json.tool .claude/settings.local.json`) and the command, run by hand from the project root, exits 0 with empty output or with one JSON line containing `PMAP …`.
+5. `SessionStart` applies from the next session; `PostToolUse` normally right away.
 
-I due handler `PostToolUse` sono voluti: il campo `if` accetta una sola regola, e serve a non lanciare lo script per ogni file scritto fuori da `pmap/`.
+The two `PostToolUse` handlers are intentional: the `if` field accepts a single rule, and it is there so the script does not run for every file written outside `pmap/`.
 
-## macOS e Linux
+## macOS and Linux
 
-Stesso blocco, cambia solo il comando:
+Same block, only the command changes:
 
 ```json
 "command": "bash \"<PATH>/housekeeping-check.sh\""
 "command": "bash \"<PATH>/housekeeping-check.sh\" --touched-file"
 ```
 
-Lo script usa solo strumenti di base (`awk`, `sed`, `tr`, `wc`, `find`, `sort`, `grep`); se c'è `jq` lo usa per leggere il JSON dell'hook, altrimenti fa da sé.
+The script uses only basic tools (`awk`, `sed`, `tr`, `wc`, `find`, `sort`, `grep`); if `jq` is there it uses it to read the hook JSON, otherwise it manages on its own.
 
-Stato delle prove (dicembre 2026), detto com'è:
-- `housekeeping-check.sh` è stato provato con Git Bash su Windows, sugli stessi casi del `.ps1` e con gli stessi risultati. **Non** è stato provato su un macOS o un Linux veri: è scritto evitando le opzioni solo-GNU e le novità di bash 4, ma la prima installazione su quei sistemi va verificata col passo 4.
-- `housekeeping-check.ps1` è stato provato con Windows PowerShell 5.1. Con PowerShell 7 (`pwsh -NoProfile -File …`) non è stato provato.
-- Senza `jq`, un percorso che l'hook riceve con caratteri in forma `\uXXXX` non viene riconosciuto e `--touched-file` tace per quel file.
+State of the tests (December 2026), plainly:
+- `housekeeping-check.sh` was tested with Git Bash on Windows, on the same cases as the `.ps1` and with the same results. It was **not** tested on a real macOS or Linux: it avoids GNU-only options and bash 4 features, but the first installation on those systems should be verified with step 4.
+- `housekeeping-check.ps1` was tested with Windows PowerShell 5.1. It was not tested with PowerShell 7 (`pwsh -NoProfile -File …`).
+- Without `jq`, a path the hook receives with characters in `\uXXXX` form is not recognized and `--touched-file` stays silent for that file.
 
-## Opzioni
+## Options
 
-- **Non ripetere l'avviso dopo una compattazione**: aggiungi `"matcher": "startup|resume|clear"` accanto a `"hooks"` nell'elemento `SessionStart`. Senza `matcher` l'hook parte per ogni origine (`startup`, `resume`, `clear`, `compact`, `fork`).
-- **Bozze ferme** (spento se non lo chiedi): se il progetto ha una cartella di bozze da inviare (richieste al team, mail, ticket), aggiungi al comando di `SessionStart` `-DraftsDir "<cartella relativa alla root>"` (bash: `--drafts-dir`). All'avvio segnala `BOZZE FERME` per i file fermi da più di 48 ore; `-DraftsMaxHours <ore>` (bash: `--drafts-max-hours`) cambia il limite.
-- **Skill installata dentro il progetto** (`.claude/skills/`): la documentazione di Claude Code descrive una forma senza percorso assoluto, `"command": "powershell.exe"` con `"args": ["-NoProfile", "-ExecutionPolicy", "Bypass", "-File", "${CLAUDE_PROJECT_DIR}/.claude/skills/unity-project-mapper/assets/housekeeping-check.ps1"]`. Vale solo in quel caso e non l'abbiamo provata in una sessione reale (da verificare, dic 2026): il default resta `<PATH>`.
+- **Do not repeat the warning after a compaction**: add `"matcher": "startup|resume|clear"` next to `"hooks"` in the `SessionStart` element. Without `matcher` the hook runs for every source (`startup`, `resume`, `clear`, `compact`, `fork`).
+- **Stale drafts** (off unless you ask for it): if the project has a folder of drafts to send (requests to the team, mail, tickets), add `-DraftsDir "<folder relative to the root>"` to the `SessionStart` command (bash: `--drafts-dir`). At start it reports `STALE DRAFTS` for files idle for more than 48 hours; `-DraftsMaxHours <hours>` (bash: `--drafts-max-hours`) changes the limit.
+- **Skill installed inside the project** (`.claude/skills/`): the Claude Code documentation describes a form without an absolute path, `"command": "powershell.exe"` with `"args": ["-NoProfile", "-ExecutionPolicy", "Bypass", "-File", "${CLAUDE_PROJECT_DIR}/.claude/skills/unity-project-mapper/assets/housekeeping-check.ps1"]`. It only applies in that case and we have not tested it in a real session (to be verified, Dec 2026): the default stays `<PATH>`.
 
-## Limiti
+## Limits
 
-- L'hook vede le scritture fatte con `Edit` e `Write`. Un file di `pmap/` scritto dalla shell non viene controllato: per questo la skill chiede di scrivere la mappa con gli strumenti di modifica.
-- Non blocca mai: se lo script fallisce, la sessione va avanti senza avviso. Resta la regola della skill (chi scrive, pota).
-- I caratteri si contano come unità UTF-16 (come fa PowerShell). Le soglie sono larghe: uno scarto di pochi caratteri tra i due script non cambia il comportamento.
+- The hook sees writes made with `Edit` and `Write`. A `pmap/` file written from the shell is not checked: that is why the skill asks to write the map with the editing tools.
+- It never blocks: if the script fails, the session goes on without a warning. The skill's rule still stands (whoever writes, prunes).
+- Characters are counted as UTF-16 units (as PowerShell does). The limits are loose: a difference of a few characters between the two scripts does not change the behaviour.

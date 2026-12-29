@@ -1,103 +1,103 @@
-# Housekeeping Protocol — potatura, split e archivio dei file pmap
+# Housekeeping Protocol — pruning, splitting and archiving the pmap files
 
-Tre ingressi, tre comportamenti. Apri solo la sezione che ti riguarda.
+Three ways in, three behaviours. Open only the section that concerns you. In Italian maps the headings have their Italian names (`DA QUI`, `Task corrente`, `Chiusi`…): work on those, do not translate them.
 
-| Ingresso | Conferma | Ambito |
+| Way in | Confirmation | Scope |
 |---|---|---|
-| `PMAP SFORATO` (hook dopo una scrittura) | **No**: è parte della scrittura | Solo il file segnalato → §Alla scrittura |
-| `PMAP GONFIO` (hook all'avvio) | **Sì**: prima si chiede | Tutti i file segnalati, dopo il sì |
-| «leggi INDEX ed esegui HOUSEKEEPING» | Già data | Tutta `pmap/` |
+| `PMAP OVERSIZE` (hook after a write) | **No**: it is part of the write | Only the reported file → §On write |
+| `PMAP BLOATED` (hook at start) | **Yes**: ask first | All the reported files, after the yes |
+| "read INDEX and do HOUSEKEEPING" | Already given | The whole `pmap/` |
 
-## Alla scrittura (`PMAP SFORATO`)
+## On write (`PMAP OVERSIZE`)
 
-Il file è già in contesto: potare ora costa poco, rimandare costa una rilettura e una domanda all'utente.
+The file is already in context: pruning now is cheap, postponing costs a second read and a question to the user.
 
-1. Finisci le modifiche in corso su quel file, poi pota **una volta sola**.
-2. **Solo il file segnalato.** Altri file gonfi li segnala l'hook all'avvio.
-3. Sezione per file: `INDEX.md` → §A · `STATUS.md` → §B · `CHANGELOG.md` → §C · `map/*.md` → §D · righe-paragrafo → §E.
-4. Portalo **sotto con margine (~80% della soglia)**: a filo, la scrittura dopo sfora di nuovo.
-5. Vale la Regola d'oro: si sposta, non si perde. Riga in CHANGELOG solo se cambia la struttura (topic spezzato, voci archiviate).
-6. Tutto corrente, nulla da spostare senza perdere informazione → lascialo, dillo in una riga all'utente, non insistere.
+1. Finish the edits under way on that file, then prune **once**.
+2. **Only the reported file.** Other bloated files are reported by the hook at start.
+3. Section per file: `INDEX.md` → §A · `STATUS.md` → §B · `CHANGELOG.md` → §C · `map/*.md` → §D · paragraph lines → §E.
+4. Bring it **under with some margin (~80% of the limit)**: right at the edge, the next write goes over again.
+5. The Golden rule applies: things are moved, not lost. A CHANGELOG row only if the structure changes (topic split, entries archived).
+6. All current, nothing to move without losing information → leave it, tell the user in one line, do not insist.
 
-## All'avvio (`PMAP GONFIO`)
+## At start (`PMAP BLOATED`)
 
-L'avviso arriva a contesto vuoto, dove potare costa meno. **Non è un'autorizzazione**: prima di eseguire l'istruzione dell'utente esponi i file segnalati e chiedi «housekeeping ora, o procedo col task e rimando?». Si chiede perché a volte non si può: refactor della mappa aperto, hotfix urgente, `pmap/` con modifiche non committate da un'altra sessione. Se rimanda: procedi col task, non riproporlo a ogni turno e non aprire questo file. Su sì: §A-§E per ogni file segnalato.
+The warning comes with an empty context, where pruning costs least. **It is not an authorization**: before carrying out the user's instruction, present the reported files and ask "housekeeping now, or go on with the task and postpone?". You ask because sometimes it cannot be done: map refactor open, urgent hotfix, `pmap/` with uncommitted changes from another session. If postponed: go on with the task, do not bring it up again every turn and do not open this file. On yes: §A-§E for each reported file.
 
-Obiettivo unico: pmap **modulare, indicizzato, token-efficiente** (Regole in SKILL.md). Regole di crescita per file:
-- `INDEX.md` → always-on, letto ogni sessione → deve restare MAGRO.
-- `map/N-topic.md` → un file per topic; oltre soglia si spezza in sotto-topic.
-- `STATUS.md` → solo task corrente; tutto il resto va in `STATUS.archive.md`.
-- `CHANGELOG.md` → APPEND-ONLY → **non si pota mai**; finestra live piccola + archivio (2-tier).
+Single goal: a **modular, indexed, token-efficient** pmap (Rules in SKILL.md). Growth rules per file:
+- `INDEX.md` → always-on, read every session → must stay LEAN.
+- `map/N-topic.md` → one file per topic; over the limit it is split into sub-topics.
+- `STATUS.md` → current task only; everything else goes to `STATUS.archive.md`.
+- `CHANGELOG.md` → APPEND-ONLY → **never pruned**; small live window + archive (2-tier).
 
-## Soglie in caratteri (le vere vivono in `assets/housekeeping-check.ps1`)
+## Limits in characters (the real ones live in `assets/housekeeping-check.ps1`)
 
-| File | Soglia | Oltre soglia → azione |
+| File | Limit | Over the limit → action |
 |---|---|---|
-| `INDEX.md` | ~4000 c | POTARE (§A) |
-| `STATUS.md` | ~3000 c | SPOSTARE in `STATUS.archive.md` (§B) |
-| `map/*.md` (ognuno) | ~6000 c | SPEZZARE in sotto-topic (§D) |
-| `CHANGELOG.md` | ~20000 c | ARCHIVIARE il vecchio in `CHANGELOG.archive.md` (§C) |
-| riga in INDEX/STATUS/map | ~300 c | RISCRIVERE come `File.cs:riga` + sintesi (§E) |
-| `MAP.md`, `STATUS-NOW.md`, `STATUS-REF.md` presenti | — | MIGRARE al layout modulare (§D) |
+| `INDEX.md` | ~4000 chars | PRUNE (§A) |
+| `STATUS.md` | ~3000 chars | MOVE to `STATUS.archive.md` (§B) |
+| `map/*.md` (each) | ~6000 chars | SPLIT into sub-topics (§D) |
+| `CHANGELOG.md` | ~20000 chars | ARCHIVE the old part in `CHANGELOG.archive.md` (§C) |
+| line in INDEX/STATUS/map | ~300 chars | REWRITE as `File.cs:line` + summary (§E) |
+| `MAP.md`, `STATUS-NOW.md`, `STATUS-REF.md` present | — | MIGRATE to the modular layout (§D) |
 
-Caratteri e non righe: il costo in token segue i caratteri; righe lunghe sfuggono a una soglia in righe.
+Characters and not lines: the token cost follows characters; long lines slip past a limit counted in lines.
 
-## Regola d'oro
+## Golden rule
 
-NIENTE di **orientativo** si perde: si **SPOSTA**. Prima di cancellare una voce da INDEX/STATUS, VERIFICA che la riga titolo-livello esista già nel CHANGELOG o in `STATUS.archive.md` con `Grep "uNN"` (o keyword/data) — **mai leggerli interi**. Se manca → prima appendila, poi pota.
+NOTHING that helps **orientation** is lost: it is **MOVED**. Before deleting an entry from INDEX/STATUS, CHECK that its title-level row already exists in the CHANGELOG or in `STATUS.archive.md` with `Grep "uNN"` (or keyword/date) — **never read them whole**. If it is missing → append it first, then prune.
 
-Cosa vive dove:
-- **Struttura** cambiata → `map/N-topic.md` (permanente).
-- **Traccia** dell'update → riga titolo-livello in `CHANGELOG.md` (permanente, 1 riga).
-- **Lavoro non corrente** (backlog, domande, idee, aree Grow, task chiusi) → `STATUS.archive.md`.
-- **Dettaglio di lavoro** (verifica Play, tentativi, narrativa) → `STATUS.md` finché il task è vivo; a task CHIUSO+verificato Play è **transiente → si scarta**, resta una riga-puntatore in archivio. Non va nel CHANGELOG.
-- **Eccezione**: decisione grossa da conservare → `pmap/decisions/uNN.md`, linkata dalla riga CHANGELOG.
+What lives where:
+- **Structure** changed → `map/N-topic.md` (permanent).
+- **Trace** of the update → title-level row in `CHANGELOG.md` (permanent, 1 row).
+- **Work that is not current** (backlog, questions, ideas, Grow areas, closed tasks) → `STATUS.archive.md`.
+- **Working detail** (Play verification, attempts, narrative) → `STATUS.md` as long as the task is alive; once the task is CLOSED+verified in Play it is **transient → discarded**, one pointer line stays in the archive. It does not go in the CHANGELOG.
+- **Exception**: big decision to keep → `pmap/decisions/uNN.md`, linked from the CHANGELOG row.
 
-Mai toccare file di prodotto/scena in un task di housekeeping.
+Never touch product/scene files in a housekeeping task.
 
-## §A — Potare `INDEX.md`
+## §A — Pruning `INDEX.md`
 
-- "📍 DA QUI": 1-2 righe = corrente + prossimo passo. Catena storica inline (Prev uN…uM) → si CANCELLA (è nel CHANGELOG).
-- Routing + copertura ⬜/🟡/✅: **NON togliere righe** (è la bussola); accorcia solo le descrizioni.
-- Target: ~3000 c.
+- "📍 START HERE": 1-2 lines = current + next step. Inline history chain (Prev uN…uM) → DELETE it (it is in the CHANGELOG).
+- Routing + ⬜/🟡/✅ coverage: **do NOT remove rows** (it is the compass); only shorten the descriptions.
+- Target: ~3000 chars.
 
-## §B — `STATUS.md` = solo task corrente
+## §B — `STATUS.md` = current task only
 
-- Resta in STATUS: §Task corrente, §Trappole del task, §Bloccanti. Nient'altro.
-- Tutto il resto → `STATUS.archive.md`, nella sezione giusta (Backlog · Domande aperte · Idee · Aree Grow · Chiusi). Inserisci in testa alla sezione (newest-first), una riga per voce.
-- Task CHIUSI + verificati Play → UNA riga in §Chiusi: `data (uNN) — task — ✅ verificato Play — CHANGELOG uNN`. Il dettaglio verboso si scarta.
-- `STATUS.archive.md` non si legge intero: si apre con `Read offset limit` sulla sezione o si cerca con `Grep`.
+- Stays in STATUS: §Current task, §Traps of the task, §Blockers. Nothing else.
+- Everything else → `STATUS.archive.md`, in the right section (Backlog · Open questions · Ideas · Grow areas · Closed). Insert at the top of the section (newest-first), one line per entry.
+- CLOSED tasks verified in Play → ONE line in §Closed: `date (uNN) — task — ✅ verified in Play — CHANGELOG uNN`. The verbose detail is discarded.
+- `STATUS.archive.md` is not read whole: open it with `Read offset limit` on the section, or search it with `Grep`.
 
-## §C — `CHANGELOG`: MAI potare, gestione a 2 livelli
+## §C — `CHANGELOG`: NEVER prune, two-level handling
 
-- **APPEND**: leggi solo le prime ~5 righe (`Read offset=0 limit=5`), poi `Edit` ancorato sull'header: voce nuova subito sotto (newest-first).
-- **CERCARE**: `Grep "uNN"` o `Grep "<keyword>"`. Grep È l'indice.
-- `CHANGELOG.md` = finestra LIVE (~15-20 voci) + header "> Append-only. Storia completa → `CHANGELOG.archive.md`."
-- Oltre ~20000 c: TAGLIA le voci vecchie e APPENDILE in testa all'archivio (crealo se manca). Non cambiare il testo delle voci spostate.
-- NON creare un indice per-topic né shardare il CHANGELOG per argomento: append + grep non lo ripaga.
+- **APPEND**: read only the first ~5 lines (`Read offset=0 limit=5`), then an `Edit` anchored on the header: new entry right below it (newest-first).
+- **SEARCH**: `Grep "uNN"` or `Grep "<keyword>"`. Grep IS the index.
+- `CHANGELOG.md` = LIVE window (~15-20 entries) + header "> Append-only. Full history → `CHANGELOG.archive.md`."
+- Over ~20000 chars: CUT the old entries and ADD them at the top of the archive (create it if missing). Do not change the text of the moved entries.
+- Do NOT create a per-topic index nor shard the CHANGELOG by subject: with append + grep it does not pay off.
 
-## §D — Spezzare topic e migrare il layout vecchio
+## §D — Splitting topics and migrating the old layout
 
-**Topic oltre ~6000 c** (`map/N-topic.md`):
-1. Individua i blocchi naturali. In Unity: topic 2.5 → una scena per file (`map/2.5.N-<scena>.md`); topic 3 → un critical system per file (`map/3.1-save.md`, `map/3.5-networking.md`…); altrove sottosezioni `###`.
-2. Ognuno → `map/N.M-sottotopic.md`. Il file `map/N-topic.md` resta come mini-indice del topic (2-5 righe di puntatori) o sparisce se il routing basta.
-3. In INDEX una riga di routing per ogni file nuovo, copertura copiata dal topic padre.
+**Topic over ~6000 chars** (`map/N-topic.md`):
+1. Find the natural blocks. In Unity: topic 2.5 → one scene per file (`map/2.5.N-<scene>.md`); topic 3 → one critical system per file (`map/3.1-save.md`, `map/3.5-networking.md`…); elsewhere `###` subsections.
+2. Each one → `map/N.M-subtopic.md`. The `map/N-topic.md` file stays as a mini-index of the topic (2-5 lines of pointers) or goes away if the routing is enough.
+3. In INDEX one routing row per new file, coverage copied from the parent topic.
 
-**`MAP.md` monolite** (layout precedente):
-1. Leggilo una volta, sezione per sezione.
-2. Ogni `## N. Titolo` → `map/N-titolo-kebab.md` (contenuto spostato, non rigenerato); `## 2.5` e `### 3.6` → file propri (`map/2.5-scene-composition.md`, `map/3.6-vr-interaction.md`). Sezione oltre ~6000 c → già spezzata in sotto-topic.
-3. Applica §E mentre sposti (righe-paragrafo → stile voce; blocchi "Esempio:" del vecchio template → si tolgono).
-4. INDEX: "Dove" da `MAP.md §N` a `map/N-….md`.
-5. Verifica con `Grep` che nessun `MAP.md §` resti in INDEX, `CLAUDE.md`, STATUS. Poi elimina `MAP.md`.
-6. Una riga in CHANGELOG: "MAP.md spezzato in map/".
+**Monolithic `MAP.md`** (earlier layout):
+1. Read it once, section by section.
+2. Each `## N. Title` → `map/N-title-kebab.md` (content moved, not regenerated); `## 2.5` and `### 3.6` → their own files (`map/2.5-scene-composition.md`, `map/3.6-vr-interaction.md`). Section over ~6000 chars → already split into sub-topics.
+3. Apply §E while moving (paragraph lines → entry style; "Esempio:" blocks of the old template → removed).
+4. INDEX: "Where" from `MAP.md §N` to `map/N-….md`.
+5. Check with `Grep` that no `MAP.md §` is left in INDEX, `CLAUDE.md`, STATUS. Then delete `MAP.md`.
+6. One row in CHANGELOG: "MAP.md split into map/".
 
-**`STATUS-NOW.md` + `STATUS-REF.md`**: NOW → `STATUS.md`; REF → `STATUS.archive.md` (sezioni omonime). Elimina i due vecchi, aggiorna i puntatori in INDEX/`CLAUDE.md`.
+**`STATUS-NOW.md` + `STATUS-REF.md`**: NOW → `STATUS.md`; REF → `STATUS.archive.md` (sections of the same name). Delete the two old files, update the pointers in INDEX/`CLAUDE.md`.
 
-**Dopo ogni migrazione di layout** → `unity-project-mapper-setup` `references/reconfigure-protocol.md` §F: regola "Mappa progetto" nel `CLAUDE.md` riallineata al template + hook `SessionStart`/`PostToolUse` verificati/installati. Automatico, report a fine.
+**After every layout migration** → `unity-project-mapper-setup` `references/reconfigure-protocol.md` §F: "Project map" rule (`Mappa progetto` in Italian files) in `CLAUDE.md` realigned to the template + `SessionStart`/`PostToolUse` hooks checked/installed. Automatic, report at the end.
 
-## §E — Riscrivere le righe-paragrafo
+## §E — Rewriting paragraph lines
 
-Formato voce: `` `Assets/Scripts/Core/SaveManager.cs:120` — cosa fa / perché conta (≤ ~120 c) ``. Per scene/prefab: `Scena › Oggetto › Componente.campo → target`.
-- Un paragrafo con più fatti → più bullet, uno per fatto.
-- Togli narrativa ("abbiamo scoperto che…"), esempi generici, ripetizioni di ciò che dice il codice.
-- Un fatto senza file? Tienilo solo se è una regola/gotcha (topic Lessons/NOT touch) o un fatto `🎮[RUNTIME]`, sempre in una riga.
+Entry format: `` `Assets/Scripts/Core/SaveManager.cs:120` — what it does / why it matters (≤ ~120 chars) ``. For scenes/prefabs: `Scene › Object › Component.field → target`.
+- A paragraph with several facts → several bullets, one per fact.
+- Drop narrative ("we found out that…"), generic examples, repetitions of what the code says.
+- A fact with no file? Keep it only if it is a rule/gotcha (Lessons/NOT touch topic) or a `🎮[RUNTIME]` fact, always in one line.

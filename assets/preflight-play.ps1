@@ -1,52 +1,52 @@
-# preflight-play.ps1 -- controllo d'ambiente prima di un Play di Unity (hook PreToolUse di Claude Code).
+# preflight-play.ps1 -- environment check before a Unity Play (Claude Code PreToolUse hook).
 #
-# COSA CONTROLLA. Tre condizioni d'ambiente che, se sbagliate, fanno leggere il risultato di un Play
-# come un difetto del codice:
-#   a) PROGETTO  l'editor lavora su QUESTA copia del progetto?  (ultima riga "WorkingDir:" di Editor.log)
-#   b) ASSEMBLY  gli script sono stati ricompilati dopo l'ultima modifica a un .cs?
-#   c) SCENA     la scena aperta e' quella attesa?               (giudicata solo con -ExpectedScene)
+# WHAT IT CHECKS. Three environment conditions that, when wrong, make you read the result of a Play
+# as a defect in the code:
+#   a) PROJECT   is the editor working on THIS copy of the project?  (last "WorkingDir:" line of Editor.log)
+#   b) ASSEMBLY  were the scripts recompiled after the last change to a .cs?
+#   c) SCENE     is the open scene the expected one?                 (judged only with -ExpectedScene)
 #
-# COME PARLA. Il testo semplice che un PreToolUse scrive su stdout NON arriva al modello. Lo script
-# stampa quindi il JSON previsto da Claude Code,
+# HOW IT SPEAKS. The plain text a PreToolUse writes to stdout does NOT reach the model. The script
+# therefore prints the JSON Claude Code expects,
 #   {"hookSpecificOutput":{"hookEventName":"PreToolUse","additionalContext":"[preflight Play] ..."}}
-# che il modello riceve insieme al risultato del Play. Niente da segnalare -> nessun output.
-# Esce SEMPRE con 0, anche se un controllo si rompe: un preflight guasto non deve impedire il Play.
+# which the model receives together with the result of the Play. Nothing to report -> no output.
+# It ALWAYS exits with 0, even if a check breaks: a faulty preflight must not prevent the Play.
 #
-# PERCHE' AVVISO E NON BLOCCO. In una cartella con piu' copie dello stesso progetto puo' essere
-# legittimo lavorare volutamente sull'altra. Il valore qui non e' il blocco: e' smentire subito una
-# premessa falsa ("sto testando la copia che ho modificato") nel momento esatto in cui nasce.
+# WHY A WARNING AND NOT A BLOCK. In a folder with several copies of the same project it can be
+# legitimate to work on the other one on purpose. The value here is not the block: it is to disprove
+# a false premise ("I am testing the copy I changed") at the very moment it arises.
 #
-# PROMOZIONE A BLOCCO (dopo un periodo senza falsi positivi): aggiungi -Block al comando dell'hook.
-# Lo stesso messaggio esce come "permissionDecision":"deny" + "permissionDecisionReason" e Claude Code
-# non esegue il Play finche' l'ambiente non e' a posto. Cambiare soltanto l'exit code in 2 non basta:
-# con exit 2 il modello legge stderr, e questo script scrive su stdout.
+# TURNING IT INTO A BLOCK (after a period with no false positives): add -Block to the hook command.
+# The same message comes out as "permissionDecision":"deny" + "permissionDecisionReason" and Claude Code
+# does not run the Play until the environment is in order. Just changing the exit code to 2 is not enough:
+# with exit 2 the model reads stderr, and this script writes to stdout.
 #
-# INSTALLAZIONE. In .claude/settings.local.json del PROGETTO (path assoluto = specifico della macchina):
+# INSTALLATION. In the PROJECT's .claude/settings.local.json (absolute path = specific to the machine):
 #   "PreToolUse": [{ "matcher": "mcp__unity-mcp__Unity_ManageEditor",
 #     "hooks": [{ "type": "command",
 #       "command": "powershell -NoProfile -ExecutionPolicy Bypass -File \"<PATH>/preflight-play.ps1\" -ExpectedScene \"Assets/Scenes/Main.unity\"" }]}]
-# Il matcher e' il nome completo del tool: mcp__<nome del server MCP>__<tool>. Se il server Unity e'
-# registrato con un altro nome, o da' il comando Play con un altro tool, il matcher va adeguato
-# (references/mcp-extraction.md, sezione "Quale server MCP"): senza corrispondenza l'hook non scatta mai.
-# Lo script riconosce il Play dal campo tool_input.Action = "Play" dell'input dell'hook.
+# The matcher is the full name of the tool: mcp__<MCP server name>__<tool>. If the Unity server is
+# registered under another name, or gives the Play command with another tool, adapt the matcher
+# (references/mcp-extraction.md, section "Which Unity MCP server"): with no match the hook never fires.
+# The script recognises the Play from the tool_input.Action = "Play" field of the hook input.
 #
-# PARAMETRI
-#   -ExpectedScene  scena che si testa di solito (es. Assets/Scenes/Main.unity). Vuota = la scena
-#                   aperta viene solo riportata, e solo se c'e' gia' un altro avviso.
-#   -Block          nega il Play invece di avvisare (vedi sopra).
-#   -Plain          uso a mano, fuori dagli hook: non legge stdin, controlla sempre, stampa una riga di testo.
-#   -ProjectRoot    root del progetto Unity, se non e' la cartella da cui parte la sessione.
-#   -EditorLog      percorso di Editor.log, se non e' quello standard del sistema operativo:
+# PARAMETERS
+#   -ExpectedScene  scene usually tested (e.g. Assets/Scenes/Main.unity). Empty = the open scene
+#                   is only reported, and only if there is already another warning.
+#   -Block          denies the Play instead of warning (see above).
+#   -Plain          manual use, outside the hooks: does not read stdin, always checks, prints one line of text.
+#   -ProjectRoot    root of the Unity project, if it is not the folder the session starts from.
+#   -EditorLog      path of Editor.log, if it is not the operating system's standard one:
 #                   Windows %LOCALAPPDATA%\Unity\Editor\Editor.log | macOS ~/Library/Logs/Unity/Editor.log
 #                   | Linux ~/.config/unity3d/Editor.log
 #
-# PORTABILITA'. Gira con Windows PowerShell 5.1 e con PowerShell 7 (pwsh) su Windows, macOS e Linux;
-# su macOS/Linux il comando dell'hook comincia con "pwsh" al posto di "powershell".
+# PORTABILITY. Written for Windows PowerShell 5.1 and for PowerShell 7 (pwsh) on Windows, macOS and Linux;
+# on macOS/Linux the hook command starts with "pwsh" instead of "powershell".
 #
-# LIMITI DICHIARATI. La riga "WorkingDir:" di Editor.log e Library/LastSceneManagerSetup.txt sono
-# dettagli interni di Unity, non documentati: se cambiano formato il controllo relativo tace, non sbaglia.
+# STATED LIMITS. The "WorkingDir:" line of Editor.log and Library/LastSceneManagerSetup.txt are
+# undocumented Unity internals: if their format changes the related check stays silent, it does not misjudge.
 #
-# Sorgente in solo ASCII di proposito: Windows PowerShell 5.1 legge i file senza BOM nel codepage ANSI.
+# ASCII-only source on purpose: Windows PowerShell 5.1 reads files without a BOM in the ANSI codepage.
 
 param(
     [string]$ExpectedScene = '',
@@ -58,7 +58,7 @@ param(
 
 $ErrorActionPreference = 'Stop'
 
-# stdout scritto a byte UTF-8: l'encoding della console (OEM su Windows) non entra in gioco.
+# stdout written as UTF-8 bytes: the console encoding (OEM on Windows) does not come into play.
 function Write-Utf8Line([string]$Text) {
     $bytes = [System.Text.Encoding]::UTF8.GetBytes($Text + "`n")
     $out = [Console]::OpenStandardOutput()
@@ -76,7 +76,7 @@ function Send-Result([string]$Message, [bool]$MayBlock) {
         $specific['additionalContext'] = $Message
     }
     $json = ([ordered]@{ hookSpecificOutput = $specific }) | ConvertTo-Json -Compress -Depth 4
-    # Caratteri non ASCII (nomi di scena, cartelle) come \uXXXX: JSON valido qualunque sia la console.
+    # Non-ASCII characters (scene names, folders) as \uXXXX: valid JSON whatever the console.
     $json = [regex]::Replace($json, '[^\x20-\x7E]', [System.Text.RegularExpressions.MatchEvaluator] {
             param($m) '\u{0:x4}' -f [int][char]$m.Value })
     Write-Utf8Line $json
@@ -88,7 +88,7 @@ function Get-NormalPath([string]$Path) {
 }
 
 try {
-    # --- 1. E' un Play? Il matcher intercetta tutte le azioni di ManageEditor: qui interessa solo Play.
+    # --- 1. Is it a Play? The matcher catches every ManageEditor action: only Play matters here.
     $hookCwd = ''
     if (-not $Plain) {
         $raw = ''
@@ -102,7 +102,7 @@ try {
         $hookCwd = "$($hookInput.cwd)"
     }
 
-    # --- 2. Root del progetto Unity
+    # --- 2. Root of the Unity project
     $root = $null
     foreach ($candidate in @($ProjectRoot, $env:CLAUDE_PROJECT_DIR, $hookCwd, (Get-Location).Path)) {
         if ($candidate -and (Test-Path -LiteralPath (Join-Path $candidate 'ProjectSettings/ProjectVersion.txt'))) {
@@ -111,17 +111,17 @@ try {
         }
     }
     if (-not $root) {
-        # Errore di configurazione, non d'ambiente: va detto (un preflight che tace sembra un via libera),
-        # ma non blocca mai.
-        Send-Result '[preflight Play] NON ESEGUITO: nessun progetto Unity (ProjectSettings/ProjectVersion.txt) nella cartella della sessione. Aggiungi -ProjectRoot "<root del progetto>" al comando dell''hook.' $false
+        # Configuration error, not an environment one: it must be said (a silent preflight looks like a go-ahead),
+        # but it never blocks.
+        Send-Result '[preflight Play] NOT RUN: no Unity project (ProjectSettings/ProjectVersion.txt) in the session folder. Add -ProjectRoot "<project root>" to the hook command.' $false
         exit 0
     }
 
     $warn = New-Object System.Collections.Generic.List[string]
 
-    # --- a) L'istanza dell'editor che sta per eseguire e' aperta sulla copia che abbiamo modificato?
-    # Editor.log si legge DALLA CODA: le prime occorrenze di "WorkingDir:" sono sessioni vecchie e
-    # danno la risposta opposta a quella giusta. Vale l'ultima.
+    # --- a) Is the editor instance about to run open on the copy we changed?
+    # Editor.log is read FROM THE TAIL: the first occurrences of "WorkingDir:" are old sessions and
+    # give the opposite of the right answer. The last one counts.
     try {
         if (-not $EditorLog) {
             if ($env:LOCALAPPDATA) { $EditorLog = Join-Path $env:LOCALAPPDATA 'Unity/Editor/Editor.log' }
@@ -137,19 +137,19 @@ try {
             if ($hit) {
                 $open = ($hit.Line -replace '^\s*WorkingDir:\s*', '').Trim()
                 if ($open -and (Get-NormalPath $open) -ne (Get-NormalPath $root)) {
-                    # Editor.log racconta solo l'istanza piu' recente: un valore diverso non prova che
-                    # l'editor sia chiuso o sbagliato, e' assenza di segnale. Per questo si avvisa.
-                    $warn.Add("PROGETTO: l'ultima istanza Unity registrata lavora su '$open', il progetto corrente e' '$root'. Se l'editor aperto e' quello, stai per testare una copia che non hai modificato")
+                    # Editor.log only tells about the most recent instance: a different value does not prove that
+                    # the editor is closed or wrong, it is a lack of signal. That is why this warns.
+                    $warn.Add("PROJECT: the last recorded Unity instance works on '$open', the current project is '$root'. If that is the open editor, you are about to test a copy you did not change")
                 }
             }
         }
     } catch { }
 
-    # --- b) La compilazione e' arrivata a destinazione, o l'editor gira su assembly vecchie?
-    # Con gli asmdef ogni cartella compila la sua DLL, e Assembly-CSharp.dll puo' restare vecchia o
-    # non esistere affatto: il confronto giusto e' tra il .cs piu' recente e la DLL piu' recente di
-    # Library/ScriptAssemblies. Se dopo l'ultima modifica nessuna DLL e' stata riscritta, l'editor
-    # non ha ancora ricompilato oppure la compilazione e' fallita.
+    # --- b) Did the compilation get through, or is the editor running on old assemblies?
+    # With asmdefs every folder compiles its own DLL, and Assembly-CSharp.dll may stay old or
+    # not exist at all: the right comparison is between the newest .cs and the newest DLL in
+    # Library/ScriptAssemblies. If no DLL was rewritten after the last change, the editor
+    # has not recompiled yet or the compilation failed.
     try {
         $asmDir = Join-Path $root 'Library/ScriptAssemblies'
         if (Test-Path -LiteralPath $asmDir) {
@@ -158,27 +158,27 @@ try {
             if ($dll) {
                 $newest = ''
                 $newestTime = [datetime]::MinValue
-                # Packages/ contiene solo i package embedded/locali: quelli del registry stanno in Library/.
+                # Packages/ holds only embedded/local packages: the registry ones are in Library/.
                 foreach ($sub in @('Assets', 'Packages')) {
                     $dir = Join-Path $root $sub
                     if (-not (Test-Path -LiteralPath $dir)) { continue }
                     foreach ($file in [System.IO.Directory]::EnumerateFiles($dir, '*.cs', [System.IO.SearchOption]::AllDirectories)) {
                         if (-not $file.EndsWith('.cs', [System.StringComparison]::OrdinalIgnoreCase)) { continue }
-                        # Unity non compila le cartelle nascoste (.x), quelle che finiscono in ~ e StreamingAssets.
+                        # Unity does not compile hidden folders (.x), those ending in ~ and StreamingAssets.
                         if ($file.Substring($root.Length) -match '[\\/](\.[^\\/]*|[^\\/]*~|StreamingAssets)[\\/]') { continue }
                         $time = [System.IO.File]::GetLastWriteTimeUtc($file)
                         if ($time -gt $newestTime) { $newestTime = $time; $newest = $file }
                     }
                 }
                 if ($newest -and $newestTime -gt $dll.LastWriteTimeUtc) {
-                    $warn.Add(("ASSEMBLY STALE: '{0}' (modificato alle {1:HH:mm:ss}) e' piu' recente dell'ultima DLL compilata, {2} ({3:HH:mm:ss}). La compilazione non e' finita (o e' fallita): il Play girerebbe sul codice vecchio" -f
+                    $warn.Add(("ASSEMBLY STALE: '{0}' (changed at {1:HH:mm:ss}) is newer than the last compiled DLL, {2} ({3:HH:mm:ss}). The compilation is not finished (or it failed): the Play would run on the old code" -f
                             (Split-Path $newest -Leaf), $newestTime.ToLocalTime(), $dll.Name, $dll.LastWriteTimeUtc.ToLocalTime()))
                 }
             }
         }
     } catch { }
 
-    # --- c) La scena aperta e' quella che si intende testare? (con piu' scene caricate vale quella attiva)
+    # --- c) Is the open scene the one meant to be tested? (with several scenes loaded the active one counts)
     try {
         $sceneFile = Join-Path $root 'Library/LastSceneManagerSetup.txt'
         if (Test-Path -LiteralPath $sceneFile) {
@@ -195,24 +195,24 @@ try {
             if ($openScene) {
                 if ($ExpectedScene) {
                     if ((Get-NormalPath $openScene) -ne (Get-NormalPath $ExpectedScene)) {
-                        $warn.Add("SCENA: aperta '$openScene', attesa '$ExpectedScene'")
+                        $warn.Add("SCENE: open '$openScene', expected '$ExpectedScene'")
                     }
                 } elseif ($warn.Count -gt 0) {
-                    # Senza scena attesa non c'e' niente da giudicare: dirla a ogni Play sarebbe rumore,
-                    # e un hook che parla sempre smette di essere letto. La si aggiunge solo come
-                    # contesto, quando c'e' gia' qualcos'altro che non torna.
-                    $warn.Add("(scena aperta: '$openScene')")
+                    # With no expected scene there is nothing to judge: saying it at every Play would be noise,
+                    # and a hook that always speaks stops being read. It is added only as
+                    # context, when something else already does not add up.
+                    $warn.Add("(open scene: '$openScene')")
                 }
             }
         }
     } catch { }
 
-    # --- esito
+    # --- outcome
     if ($warn.Count -gt 0) {
         $tail = if ($Block -and -not $Plain) {
-            " -- Play NON eseguito (preflight con -Block): sistema l'ambiente e riprova."
+            " -- Play NOT run (preflight with -Block): fix the environment and try again."
         } else {
-            " -- verifica prima di interpretare il risultato come un difetto del codice. (avviso, non blocco)"
+            " -- check before reading the result as a defect in the code. (warning, not a block)"
         }
         Send-Result ('[preflight Play] ' + ($warn -join ' | ') + $tail) $true
     }

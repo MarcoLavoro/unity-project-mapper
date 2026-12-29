@@ -1,58 +1,58 @@
-# Template STATUS — due file
+# STATUS template — two files
 
-> `STATUS.md` = **solo il task corrente** (tetto ~3000 c). Tutto il resto → `STATUS.archive.md` (mai letto intero: `Grep` o `Read` della sola sezione).
-> Stile voce: una riga per voce, `File.cs:riga` dove serve, niente paragrafi. Separato dall'architettura (`map/`): cambia a velocità diversa.
-> Marker inline `🎮[RUNTIME]` = fatto verificabile solo in Play (legenda in `INDEX.md`): se un task tocca un'area così, parti dal runtime, non dal grep.
+> `STATUS.md` = **the current task only** (limit ~3000 c). Everything else → `STATUS.archive.md` (never read whole: `Grep`, or `Read` of the single section).
+> Entry style: one line per entry, `File.cs:line` where needed, no paragraphs. Kept apart from the architecture (`map/`): it changes at a different speed.
+> Inline marker `🎮[RUNTIME]` = a fact that can be checked only in Play (legend in `INDEX.md`): if a task touches such an area, start from the runtime, not from grep.
 
 === STATUS.md ===
 
-# STATUS — task corrente
+# STATUS — current task
 
-> Updated: {{DATE}} · Resto (backlog, idee, chiusi) → `STATUS.archive.md`
+> Updated: {{DATE}} · The rest (backlog, ideas, closed) → `STATUS.archive.md`
 
-## Task corrente
+## Current task
 
 - **Task**: {{TASK_DESCRIPTION}}
-- **Spec/fonte**: {{FONTE}}  (issue, doc — o "confermato a voce il {{DATA}}")
-- **Stato**: ⬜ / 🟡 in corso / ✅ fatto, da testare in Play
-- **File / scene toccati**: `{{FILE}}`
-- **Prossimo passo**: {{NEXT}}
+- **Spec/source**: {{SOURCE}}  (issue, doc — or "confirmed verbally on {{DATE}}")
+- **State**: ⬜ / 🟡 in progress / ✅ done, to be tested in Play
+- **Files / scenes touched**: `{{FILE}}`
+- **Next step**: {{NEXT}}
 
-## Trappole — non ripetere
+## Traps — do not repeat
 
-> Solo se un approccio è fallito. Ometti se vuota.
+> Only if an approach failed. Leave out if empty.
 
-- ⛔ {{TENTATIVO_FALLITO}} → ✅ {{VIA_GIUSTA}}
+- ⛔ {{FAILED_ATTEMPT}} → ✅ {{RIGHT_WAY}}
 
-## Bloccanti
+## Blockers
 
-- {{BLOCCANTE}}
+- {{BLOCKER}}
 
 === STATUS.archive.md ===
 
-# STATUS — archivio
+# STATUS — archive
 
-> Mai letto intero. Voci nuove in testa alla sezione (newest-first), una riga ciascuna.
+> Never read whole. New entries at the top of the section (newest first), one line each.
 
 ## Backlog
 
-- {{TASK}} — {{FONTE}} — {{NOTE}}
+- {{TASK}} — {{SOURCE}} — {{NOTES}}
 
-## Domande aperte
+## Open questions
 
-> Se una domanda blocca il task corrente, va in `STATUS.md` §Bloccanti, non qui.
+> If a question blocks the current task, it goes in `STATUS.md` §Blockers, not here.
 
-- {{DOMANDA}}
+- {{QUESTION}}
 
-## Idee (non pianificate)
+## Ideas (not planned)
 
-- {{IDEA}} — {{FATTIBILITÀ_UNA_RIGA}}
+- {{IDEA}} — {{ONE_LINE_FEASIBILITY}}
 
-## Aree mappa da approfondire (Grow)
+## Map areas to explore (Grow)
 
-- topic {{N}} ⬜/🟡 — espandere quando un task tocca {{AREA}}
-- topic 2.5 — scena `{{SCENA}}` build-enabled non mappata
+- topic {{N}} ⬜/🟡 — expand it when a task touches {{AREA}}
+- topic 2.5 — build-enabled scene `{{SCENE}}` not mapped
 
-## Chiusi
+## Closed
 
-- {{DATA}} (uNN) — {{TASK}} — ✅ verificato Play — CHANGELOG uNN
+- {{DATE}} (uNN) — {{TASK}} — ✅ verified in Play — CHANGELOG uNN

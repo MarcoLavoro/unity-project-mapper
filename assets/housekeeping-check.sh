@@ -1,33 +1,33 @@
 #!/usr/bin/env bash
-# Hook pmap (WARN-ONLY) per macOS, Linux e Git Bash: gemello di housekeeping-check.ps1.
-# Stesse soglie, stessi avvisi, stesso JSON in uscita. Esce SEMPRE 0.
+# pmap hook (WARN-ONLY) for macOS, Linux and Git Bash: twin of housekeeping-check.ps1.
+# Same limits, same warnings, same JSON output. ALWAYS exits 0.
 #
-# Il perche' di ogni controllo e' scritto nell'intestazione di housekeeping-check.ps1 e non e'
-# ripetuto qui. Le soglie e i testi fanno fede li': se cambi qualcosa in un file, cambialo anche
-# nell'altro (sono due file per non obbligare a installare PowerShell fuori da Windows).
+# The reason behind each check is in the header of housekeeping-check.ps1 and is not repeated here.
+# Limits and texts are authoritative there: if you change something in one file, change it in the
+# other too (they are two files so nobody has to install PowerShell outside Windows).
 #
-# Due modi:
-#   bash "<PATH>/housekeeping-check.sh"                  -> SessionStart: tutta pmap/
-#                                                           (PMAP GONFIO, PMAP INDICE, PMAP VECCHIO)
-#   bash "<PATH>/housekeeping-check.sh" --touched-file   -> PostToolUse su Edit/Write: solo il file
-#                                                           scritto, percorso letto dal JSON su stdin
-#                                                           (PMAP SFORATO, PMAP COPERTURA)
-# Opt-in: --drafts-dir <cartella> [--drafts-max-hours 48]  -> BOZZE FERME (vuoto = spento).
-# Installazione e blocco per settings.local.json -> references/hook-setup.md.
+# Two modes:
+#   bash "<PATH>/housekeeping-check.sh"                  -> SessionStart: the whole pmap/
+#                                                           (PMAP BLOATED, PMAP UNINDEXED, PMAP LEGACY)
+#   bash "<PATH>/housekeeping-check.sh" --touched-file   -> PostToolUse on Edit/Write: only the file
+#                                                           written, path read from the JSON on stdin
+#                                                           (PMAP OVERSIZE, PMAP COVERAGE)
+# Opt-in: --drafts-dir <folder> [--drafts-max-hours 48]  -> STALE DRAFTS (empty = off).
+# Installation and block for settings.local.json -> references/hook-setup.md.
 #
-# Usa solo bash, awk, sed, tr, wc, find, sort, grep, date. Con jq installato legge il JSON di
-# stdin con jq; senza, con sed (basta per i percorsi normali; non decodifica le sequenze \uXXXX).
-# Identico in project-mapper e unity-project-mapper: il nome della skill da citare negli avvisi
-# si ricava dalla cartella in cui lo script e' installato.
+# Uses only bash, awk, sed, tr, wc, find, sort, grep, date. With jq installed it reads the stdin
+# JSON with jq; without, with sed (enough for normal paths; it does not decode \uXXXX sequences).
+# Identical in project-mapper and unity-project-mapper: the skill name quoted in the warnings comes
+# from the folder the script is installed in.
 
-# MODIFICABILE: soglie in caratteri (~4 c = 1 token). Tenerle uguali a housekeeping-check.ps1.
-INDEX_MAX=4000        # INDEX.md: letto ogni sessione -> il piu' stretto
-STATUS_MAX=3000       # STATUS.md: solo task corrente
-TOPIC_MAX=6000        # ogni map/*.md: oltre -> spezza il topic in sotto-topic
-CHANGELOG_MAX=20000   # CHANGELOG.md: finestra live, poi archivio
-LONG_LINE=300         # riga oltre questo = paragrafo -> riscrivi come `file:riga` + sintesi
-COOLDOWN_MIN=30       # minuti minimi tra due PMAP COPERTURA nella stessa sessione
-MAX_LISTED=6          # topic elencati al massimo in PMAP COPERTURA
+# EDITABLE: limits in characters (~4 chars = 1 token). Keep them equal to housekeeping-check.ps1.
+INDEX_MAX=4000        # INDEX.md: read every session -> the tightest
+STATUS_MAX=3000       # STATUS.md: current task only
+TOPIC_MAX=6000        # each map/*.md: beyond -> split the topic into sub-topics
+CHANGELOG_MAX=20000   # CHANGELOG.md: live window, then archive
+LONG_LINE=300         # a line longer than this = paragraph -> rewrite as `file:line` + summary
+COOLDOWN_MIN=30       # minimum minutes between two PMAP COVERAGE in the same session
+MAX_LISTED=6          # most topics listed in PMAP COVERAGE
 
 touched=0
 drafts_dir=""
@@ -41,7 +41,7 @@ while [ $# -gt 0 ]; do
     shift
 done
 
-# Git Bash: i percorsi arrivano in forma Windows (C:\...), qui servono in forma POSIX.
+# Git Bash: paths arrive in Windows form (C:\...), here they are needed in POSIX form.
 to_posix() {
     if command -v cygpath >/dev/null 2>&1; then cygpath -u "$1"; else printf '%s' "$1"; fi
 }
@@ -54,21 +54,21 @@ skill_dir=$(dirname "$script_dir")
 skill=$(basename "$skill_dir")
 case "$skill" in *project-mapper) ;; *) skill="project-mapper" ;; esac
 
-# Puntatore alla reference da aprire: percorso assoluto se esiste, altrimenti skill + relativo.
+# Pointer to the reference to open: absolute path if it exists, otherwise skill + relative path.
 ref_pointer() {
     if [ -f "$skill_dir/references/$1" ]; then printf '%s' "$skill_dir/references/$1"
     else printf '%s, references/%s' "$skill" "$1"; fi
 }
 
-# pmap sta in .claude/pmap, .opencode/pmap o pmap/: se ce n'e' piu' d'una vince quella con
-# l'INDEX.md piu' recente.
+# pmap lives in .claude/pmap, .opencode/pmap or pmap/: if there is more than one, the one with the
+# most recent INDEX.md wins.
 pmap=""
 for c in "$root/.claude/pmap" "$root/.opencode/pmap" "$root/pmap"; do
     [ -d "$c" ] || continue
     if [ -z "$pmap" ] || [ "$c/INDEX.md" -nt "$pmap/INDEX.md" ]; then pmap=$c; fi
 done
 
-# Tetto in caratteri di un file pmap (nome relativo a pmap/). Vuoto = nessun tetto.
+# Character limit of a pmap file (name relative to pmap/). Empty = no limit.
 limit_for() {
     case "$1" in
         INDEX.md) echo "$INDEX_MAX" ;;
@@ -78,9 +78,9 @@ limit_for() {
     esac
 }
 
-# Caratteri di un file UTF-8, contati come li conta PowerShell (unita' UTF-16): un byte iniziale
-# per carattere, i caratteri a 4 byte (alcune emoji) valgono 2, il BOM non conta. Si contano i
-# byte invece di usare `wc -m` perche' quello dipende dalla lingua impostata nel terminale.
+# Characters of a UTF-8 file, counted the way PowerShell does (UTF-16 units): one lead byte per
+# character, 4-byte characters (some emoji) count as 2, the BOM does not count. Bytes are counted
+# instead of using `wc -m` because that one depends on the language set in the terminal.
 char_count() {
     local lead four bom=0
     lead=$(LC_ALL=C tr -d '\200-\277' < "$1" | wc -c | tr -d ' ')
@@ -89,8 +89,8 @@ char_count() {
     echo $((lead + four - bom))
 }
 
-# Misura un file pmap: imposta M_OVER ("nome(size>tetto)" o vuoto) e M_LONG (righe-paragrafo).
-# Ritorna 1 se il file non ha tetto o non esiste.
+# Measures a pmap file: sets M_OVER ("name(size>limit)" or empty) and M_LONG (paragraph lines).
+# Returns 1 if the file has no limit or does not exist.
 measure() {
     local limit size
     M_OVER=""; M_LONG=0
@@ -98,24 +98,24 @@ measure() {
     [ -n "$limit" ] && [ -f "$pmap/$1" ] || return 1
     size=$(char_count "$pmap/$1")
     [ "$size" -gt "$limit" ] && M_OVER="$1(${size}c>${limit})"
-    # Il CHANGELOG e' append-only e mai letto intero: la sua forma la governa il template.
+    # The CHANGELOG is append-only and never read whole: its shape is ruled by the template.
     if [ "$1" != "CHANGELOG.md" ]; then
         M_LONG=$(LC_ALL=C tr -d '\200-\277' < "$pmap/$1" | LC_ALL=C awk -v m="$LONG_LINE" 'length($0) > m { n++ } END { print n + 0 }')
     fi
     return 0
 }
 
-# JSON per additionalContext. Nei testi entrano solo nomi di file e frasi fisse: basta fare
-# l'escape di backslash e virgolette e togliere tab e a-capo.
+# JSON for additionalContext. The texts hold only file names and fixed sentences: escaping
+# backslashes and quotes and dropping tabs and newlines is enough.
 emit() {
     local text
     text=$(printf '%s' "$2" | LC_ALL=C tr '\t\r\n' '   ' | LC_ALL=C sed -e 's/\\/\\\\/g' -e 's/"/\\"/g')
     printf '{"hookSpecificOutput":{"hookEventName":"%s","additionalContext":"%s"}}\n' "$1" "$text"
 }
 
-# Topic strutturali che INDEX segna non esplorati (quadrato bianco) o parziali (cerchio giallo),
-# uno per riga: "map/5-domain-models.md (non esplorato)". Prima i mai esplorati, poi i parziali
-# dal piu' vecchio. I topic che crescono per accumulo (lessons, lookup, not touch) non contano.
+# Structural topics that INDEX marks as unexplored (white square) or partial (yellow circle), one
+# per line: "map/5-domain-models.md (unexplored)". Never explored first, then partial ones from the
+# oldest. Topics that grow by accumulation (lessons, lookup, not touch) do not count.
 incomplete_topics() {
     LC_ALL=C awk '
         BEGIN { white = "\342\254\234"; yellow = "\360\237\237\241" }
@@ -135,15 +135,15 @@ incomplete_topics() {
             if (match(cov, /[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]/)) date = substr(cov, RSTART, RLENGTH)
             file = c[n - 1]
             gsub(/^[ \t]+|[ \t]+$/, "", file); gsub(/^`+|`+$/, "", file)
-            if (rank == 0) state = "non esplorato"
-            else if (date != "") state = "parziale " date
-            else state = "parziale, senza data"
+            if (rank == 0) state = "unexplored"
+            else if (date != "") state = "partial " date
+            else state = "partial, no date"
             printf "%d\t%s\t%s (%s)\n", rank, date, file, state
         }' "$pmap/INDEX.md" 2>/dev/null | LC_ALL=C sort -s -t "$(printf '\t')" -k1,1n -k2,2 | cut -f3
 }
 
-# Avviso PMAP COPERTURA in NUDGE, o ritorno 1 se non serve: nessun topic incompleto, oppure gia'
-# dato da poco in questa sessione (file-segnale nella cartella temporanea, uno per sessione).
+# PMAP COVERAGE warning in NUDGE, or returns 1 when not needed: no incomplete topic, or already
+# given recently in this session (flag file in the temp folder, one per session).
 coverage_nudge() {
     local topics sid tmp flag total list
     NUDGE=""
@@ -152,17 +152,17 @@ coverage_nudge() {
     sid=$(printf '%s' "${1:-}" | LC_ALL=C tr -cd 'A-Za-z0-9_-')
     [ -n "$sid" ] || sid=$(date +%Y%m%d)
     tmp=${TMPDIR:-/tmp}; tmp=${tmp%/}
-    flag="$tmp/pmap-copertura-$sid.flag"
+    flag="$tmp/pmap-coverage-$sid.flag"
     if [ -f "$flag" ] && [ -n "$(find "$flag" -mmin "-$COOLDOWN_MIN" 2>/dev/null)" ]; then return 1; fi
     : > "$flag" 2>/dev/null
     total=$(printf '%s\n' "$topics" | wc -l | tr -d ' ')
     list=$(printf '%s\n' "$topics" | head -n "$MAX_LISTED" | awk 'NR > 1 { printf ", " } { printf "%s", $0 }')
-    [ "$total" -gt "$MAX_LISTED" ] && list="$list +$((total - MAX_LISTED)) altri"
-    NUDGE="PMAP COPERTURA: topic strutturali incompleti: $list -> se in questo task hai letto o modificato codice di uno di questi, scrivi ORA nel suo file cio' che hai gia' in contesto (file:riga + una riga) invece che in lessons/quick-lookup, poi aggiorna marcatore e data in INDEX.md. Senza chiedere. Nessuno toccato: ignora, non esplorare apposta. Se stai chiudendo la sessione (handoff, contesto in esaurimento): non scrivere nei topic, annota quelli toccati in STATUS.archive.md sez. Grow. Come: $(ref_pointer grow.md)"
+    [ "$total" -gt "$MAX_LISTED" ] && list="$list +$((total - MAX_LISTED)) more"
+    NUDGE="PMAP COVERAGE: incomplete structural topics: $list -> if in this task you read or changed code belonging to one of them, write what you already have in context into its file NOW (file:line + one line) instead of into lessons/quick-lookup, then update marker and date in INDEX.md. Without asking. None touched: ignore, do not explore on purpose. If you are closing the session (handoff, context running out): do not write into the topics, note the touched ones in STATUS.archive.md, Grow section. How: $(ref_pointer grow.md)"
     return 0
 }
 
-# Valore di un campo stringa del JSON di stdin (tool_input.file_path, session_id).
+# Value of a string field of the stdin JSON (tool_input.file_path, session_id).
 json_field() {
     if command -v jq >/dev/null 2>&1; then
         case "$1" in
@@ -176,8 +176,8 @@ json_field() {
     fi
 }
 
-# Cartella in forma canonica. Su Git Bash la stessa cartella puo' avere due nomi (la Temp di
-# Windows e' anche /tmp): il giro cygpath -m / -u li riporta a uno solo, cosi' il confronto regge.
+# Folder in canonical form. On Git Bash the same folder can have two names (the Windows Temp is also
+# /tmp): the cygpath -m / -u round trip brings them back to one, so the comparison holds.
 canon_dir() {
     local d
     d=$(cd "$1" 2>/dev/null && pwd -P) || return 1
@@ -200,14 +200,14 @@ if [ "$touched" -eq 1 ]; then
     notes=""
     if measure "$name" && { [ -n "$M_OVER" ] || [ "$M_LONG" -gt 0 ]; }; then
         parts=""
-        [ -n "$M_OVER" ] && parts="oltre soglia $M_OVER"
+        [ -n "$M_OVER" ] && parts="over the limit $M_OVER"
         if [ "$M_LONG" -gt 0 ]; then
             [ -n "$parts" ] && parts="$parts ; "
-            parts="${parts}${name}: ${M_LONG} righe-paragrafo >${LONG_LINE}c"
+            parts="${parts}${name}: ${M_LONG} paragraph lines >${LONG_LINE}c"
         fi
-        notes="PMAP SFORATO: $parts -> finite le modifiche a questo file, riportalo sotto soglia ORA, senza chiedere e senza toccare altri file gonfi. Niente si perde: si sposta. Come (solo la sezione \"Alla scrittura\" e quella del file): $(ref_pointer housekeeping-protocol.md)"
+        notes="PMAP OVERSIZE: $parts -> once your edits to this file are done, bring it back under the limit NOW, without asking and without touching other bloated files. Nothing gets lost: it is moved. How (only the \"On write\" section and the one for that file): $(ref_pointer housekeeping-protocol.md)"
     fi
-    # Scrivere STATUS, CHANGELOG, lessons o quick-lookup e' il segnale di fine task.
+    # Writing STATUS, CHANGELOG, lessons or quick-lookup is the end-of-task signal.
     if printf '%s' "$name" | grep -qiE '^(STATUS\.md|CHANGELOG\.md|map/.*(lesson|lookup).*)$'; then
         if coverage_nudge "$(json_field session_id)"; then
             [ -n "$notes" ] && notes="$notes | "
@@ -235,13 +235,13 @@ if [ -n "$pmap" ]; then
         [ -f "$f" ] || continue
         n="map/${f##*/}"
         check "$n"
-        # File di map/ che il routing non cita: chi legge INDEX non sapra' mai di doverlo aprire.
+        # Files in map/ the routing does not mention: whoever reads INDEX will never know to open them.
         if [ -s "$pmap/INDEX.md" ] && ! grep -qiF -- "$n" "$pmap/INDEX.md"; then
             orphans="${orphans:+$orphans }$n"
         fi
     done
 
-    # Layout vecchio: monolite MAP.md o split STATUS-NOW/REF -> da migrare al layout modulare.
+    # Old layout: monolithic MAP.md or STATUS-NOW/REF split -> to migrate to the modular layout.
     legacy=""
     for l in MAP.md STATUS-NOW.md STATUS-REF.md; do
         [ -f "$pmap/$l" ] && legacy="${legacy:+$legacy }$l"
@@ -249,16 +249,16 @@ if [ -n "$pmap" ]; then
 
     if [ -n "$over" ] || [ -n "$long_lines" ] || [ -n "$legacy" ]; then
         parts=""
-        [ -n "$over" ] && parts="oltre soglia: $over"
-        [ -n "$long_lines" ] && parts="${parts:+$parts ; }righe-paragrafo >${LONG_LINE}c: $long_lines"
-        [ -n "$legacy" ] && parts="${parts:+$parts ; }layout vecchio da spezzare: $legacy (topic -> map/N-topic.md; STATUS -> solo task corrente + STATUS.archive.md)"
-        add_warn "PMAP GONFIO: $parts -> PRIMA di eseguire l'istruzione dell'utente: esponi i punti sopra e CHIEDI se fare HOUSEKEEPING ora ($(ref_pointer housekeeping-protocol.md)) oppure rimandare e procedere col task. Non decidere da solo, non partire in silenzio. Se rimanda: non riproporlo a ogni turno."
+        [ -n "$over" ] && parts="over the limit: $over"
+        [ -n "$long_lines" ] && parts="${parts:+$parts ; }paragraph lines >${LONG_LINE}c: $long_lines"
+        [ -n "$legacy" ] && parts="${parts:+$parts ; }old layout to split: $legacy (topics -> map/N-topic.md; STATUS -> current task only + STATUS.archive.md)"
+        add_warn "PMAP BLOATED: $parts -> BEFORE carrying out the user's instruction: present the points above and ASK whether to do HOUSEKEEPING now ($(ref_pointer housekeeping-protocol.md)) or postpone it and go on with the task. Do not decide on your own, do not start silently. If postponed: do not bring it up again every turn."
     fi
     if [ -n "$orphans" ]; then
-        add_warn "PMAP INDICE: senza riga nel routing di INDEX.md: $orphans -> aggiungi la riga (topic, file, copertura con la data) alla prima scrittura in pmap/, senza chiedere. Non e' housekeeping."
+        add_warn "PMAP UNINDEXED: no row in the INDEX.md routing for: $orphans -> add the row (topic, file, coverage with the date) at the first write in pmap/, without asking. This is not housekeeping."
     fi
 else
-    # Nessun pmap/ ma mappa della versione pre-pmap (PROJECT_MAP.md monolite, o + PROJECT_STATUS.md).
+    # No pmap/ but a map from the pre-pmap version (monolithic PROJECT_MAP.md, or + PROJECT_STATUS.md).
     legacy_files=""
     for d in "" ".claude/" ".opencode/"; do
         for n in PROJECT_MAP.md PROJECT_STATUS.md; do
@@ -266,18 +266,19 @@ else
         done
     done
     if [ -n "$legacy_files" ]; then
-        add_warn "PMAP VECCHIO: $legacy_files senza pmap/ -> PRIMA di eseguire l'istruzione dell'utente: CHIEDI se migrare ora al layout pmap/ (skill ${skill}-setup, references/reconfigure-protocol.md sez. Migrazione + F) oppure rimandare e procedere col task. Non decidere da solo. Se rimanda: non riproporlo a ogni turno."
+        add_warn "PMAP LEGACY: $legacy_files without pmap/ -> BEFORE carrying out the user's instruction: ASK whether to migrate to the pmap/ layout now (skill ${skill}-setup, references/reconfigure-protocol.md, Migration section + F) or postpone it and go on with the task. Do not decide on your own. If postponed: do not bring it up again every turn."
     fi
 fi
 
-# I file-segnale di PMAP COPERTURA delle sessioni finite non servono piu'.
+# The PMAP COVERAGE flag files of finished sessions are no longer needed (pmap-copertura-* = files
+# left by the earlier Italian version).
 tmp=${TMPDIR:-/tmp}; tmp=${tmp%/}
-find "$tmp" -maxdepth 1 -type f -name 'pmap-copertura-*.flag' -mtime +2 -exec rm -f {} + 2>/dev/null
+find "$tmp" -maxdepth 1 -type f \( -name 'pmap-coverage-*.flag' -o -name 'pmap-copertura-*.flag' \) -mtime +2 -exec rm -f {} + 2>/dev/null
 
-# OPT-IN (--drafts-dir): una bozza mai inviata non e' lavoro in corso, e' lavoro perso.
+# OPT-IN (--drafts-dir): a draft never sent is not work in progress, it is lost work.
 if [ -n "$drafts_dir" ] && [ -d "$root/$drafts_dir" ]; then
     old=$(find "$root/$drafts_dir" -type f -mmin "+$((drafts_hours * 60))" 2>/dev/null | sed 's|.*/||' | LC_ALL=C sort | head -n 5 | awk 'NR > 1 { printf ", " } { printf "%s", $0 }')
-    [ -n "$old" ] && add_warn "BOZZE FERME da oltre ${drafts_hours}h in ${drafts_dir}/: $old -> inviare o buttare"
+    [ -n "$old" ] && add_warn "STALE DRAFTS for over ${drafts_hours}h in ${drafts_dir}/: $old -> send or drop"
 fi
 
 [ -n "$warn" ] && emit SessionStart "$warn"

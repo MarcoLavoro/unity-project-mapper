@@ -79,6 +79,7 @@ Dopo aver creato la mappa con `unity-project-mapper-setup`:
 - Il server MCP incluso nell'Editor (`com.unity.ai.assistant`) è stato deprecato da Unity a favore del suo CLI. La skill funziona anche senza MCP.
 - Il controllo prima del Play legge file interni di Unity non documentati: se cambiano formato, tace.
 - Questa versione non è ancora stata provata con un Editor reale, né su macOS e Linux.
+- I modelli della mappa e gli avvisi sono in inglese; le mappe già scritte in italiano continuano a funzionare.
 
 ## Le altre skill
 

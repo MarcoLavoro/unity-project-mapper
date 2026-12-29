@@ -1,14 +1,14 @@
-# `Unity_RunCommand` — forma canonica
+# `Unity_RunCommand` — canonical form
 
-> Forma di partenza per ogni `Unity_RunCommand`, il tool che compila ed esegue C# dentro l'editor (quale server MCP lo offre → `references/mcp-extraction.md` §Quale server MCP). Non è una raccolta di consigli: ognuno di questi divieti è stato pagato con un `UNEXPECTED_ERROR` o una `NullReferenceException` e poi **riscoperto** invece che applicato. Il problema non è la fragilità dello strumento, che è nota — è che il workaround non parte come default.
+> Starting form for every `Unity_RunCommand`, the tool that compiles and runs C# inside the editor (which MCP server offers it → `references/mcp-extraction.md` §Which Unity MCP server). It is not a collection of tips: each of these prohibitions was paid for with an `UNEXPECTED_ERROR` or a `NullReferenceException` and then **rediscovered** instead of applied. The problem is not that the tool is fragile, which is known — it is that the workaround does not start as the default.
 
 ## Template
 
 ```csharp
 using UnityEngine;
 using UnityEditor;
-// Alias obbligatori: senza, "Image" collide fra UnityEngine.UI e UnityEngine.UIElements.
-// Le direttive using stanno QUI, prima della classe: dentro il corpo di una classe non compilano.
+// Mandatory aliases: without them "Image" collides between UnityEngine.UI and UnityEngine.UIElements.
+// The using directives go HERE, before the class: inside a class body they do not compile.
 using UIImage = UnityEngine.UI.Image;
 using UIMask = UnityEngine.UI.Mask;
 using UIRectMask2D = UnityEngine.UI.RectMask2D;
@@ -17,37 +17,37 @@ internal class CommandScript : IRunCommand
 {
     public void Execute(ExecutionResult result)
     {
-        // Concatenazione, non format args (vedi divieto 2).
-        result.Log("[cmd] avvio");
+        // Concatenation, not format args (see prohibition 2).
+        result.Log("[cmd] start");
 
-        var go = GameObject.Find("NomeEsatto");
-        if (go == null) { result.Log("[cmd] non trovato: NomeEsatto"); return; }
+        var go = GameObject.Find("ExactName");
+        if (go == null) { result.Log("[cmd] not found: ExactName"); return; }
 
-        result.Log("[cmd] fatto: " + go.name);
+        result.Log("[cmd] done: " + go.name);
     }
 }
 ```
 
-Vincoli di forma, dalla documentazione Unity del tool: la classe si chiama **`CommandScript`** (un altro nome → `NullReferenceException`), è **`internal`** (`public` → errore «Inconsistent Accessibility»), implementa `IRunCommand`, e `Execute` riceve un `ExecutionResult`. Niente istruzioni fuori dalla classe.
+Form constraints, from Unity's documentation of the tool: the class is called **`CommandScript`** (another name → `NullReferenceException`), it is **`internal`** (`public` → "Inconsistent Accessibility" error), it implements `IRunCommand`, and `Execute` receives an `ExecutionResult`. No statements outside the class.
 
-Se il comando **modifica** la scena (per mappare basta leggere): `result.RegisterObjectCreation(obj)` dopo una creazione, `result.RegisterObjectModification(obj)` **prima** di cambiare una proprietà, `result.DestroyObject(obj)` al posto di `Object.DestroyImmediate`. È ciò che rende l'operazione annullabile con Undo.
+If the command **modifies** the scene (reading is enough for mapping): `result.RegisterObjectCreation(obj)` after a creation, `result.RegisterObjectModification(obj)` **before** changing a property, `result.DestroyObject(obj)` instead of `Object.DestroyImmediate`. That is what makes the operation reversible with Undo.
 
-## Divieti
+## Prohibitions
 
-1. **Niente `System.Reflection`** (`BindingFlags`, `GetField`, `GetProperty`) → `NullReferenceException`.
-   Al suo posto: `SerializedObject` + `FindProperty`.
+1. **No `System.Reflection`** (`BindingFlags`, `GetField`, `GetProperty`) → `NullReferenceException`.
+   Instead: `SerializedObject` + `FindProperty`.
 
-2. **Niente format args in `result.Log`**: `result.Log("...{0}...", arg)` ha fatto crashare il bridge.
-   Al suo posto: concatenazione (`result.Log("x = " + x)`). La documentazione Unity presenta i segnaposto `{0}` come uso previsto: su una versione che li regge non sono un errore, ma la concatenazione funziona ovunque, quindi resta il default.
+2. **No format args in `result.Log`**: `result.Log("...{0}...", arg)` has crashed the bridge.
+   Instead: concatenation (`result.Log("x = " + x)`). Unity's documentation presents the `{0}` placeholders as intended use: on a version that supports them they are not an error, but concatenation works everywhere, so it stays the default.
 
-3. **Alias UI obbligatori** — `UIImage`, `UIMask`, `UIRectMask2D`: la collisione di namespace su `Image` è silenziosa in scrittura e fatale in compilazione.
+3. **UI aliases are mandatory** — `UIImage`, `UIMask`, `UIRectMask2D`: the namespace collision on `Image` is silent while writing and fatal when compiling.
 
-4. **`GameObject.Find` per raggiungere un oggetto noto per nome**, non una ricerca per tipo. `FindObjectOfType` è obsoleto, e nelle versioni recenti di Unity 6 è deprecato anche `FindFirstObjectByType`: se serve davvero cercare per tipo, `FindAnyObjectByType`.
+4. **`GameObject.Find` to reach an object known by name**, not a search by type. `FindObjectOfType` is obsolete, and in recent Unity 6 versions `FindFirstObjectByType` is deprecated too: if you really need to search by type, `FindAnyObjectByType`.
 
-5. **Non aggiornare `com.unity.ai.assistant` a metà lavoro.** Un aggiornamento del package ha già rotto il bridge in questo flusso, e Unity ha deprecato il server MCP in-Editor di quel package a favore del Unity CLI: cambiare versione o migrare è una decisione dell'utente, da prendere a task chiuso, non l'effetto collaterale di un fix. La versione su cui il progetto funziona si annota nel topic 1 (`map/1-metadata.md`).
+5. **Do not update `com.unity.ai.assistant` halfway through the work.** A package update has already broken the bridge in this workflow, and Unity has deprecated that package's in-Editor MCP server in favour of the Unity CLI: changing version or migrating is the user's decision, to be taken once the task is closed, not the side effect of a fix. The version the project works on is noted in topic 1 (`map/1-metadata.md`).
 
-## Se fallisce
+## If it fails
 
-Il bridge **cade sul domain reload** (dopo una compilazione, un cambio di Play Mode, un import). Un fallimento subito dopo una modifica di codice non è una prova che il comando sia sbagliato: **attendi la fine della compilazione e ritenta una volta**. Se fallisce anche al secondo giro, allora è il comando.
+The bridge **drops on domain reload** (after a compilation, a Play Mode change, an import). A failure right after a code change is not evidence that the command is wrong: **wait for the compilation to finish and retry once**. If it fails the second time too, then it is the command.
 
-Se l'errore di compilazione dice che `IRunCommand` o `ExecutionResult` non esistono, la versione installata del server usa un contratto diverso da questo: leggi la descrizione del tool nella sessione e adegua il template, non indovinare.
+If the compile error says that `IRunCommand` or `ExecutionResult` do not exist, the installed server version uses a different contract from this one: read the tool description in the session and adapt the template, do not guess.

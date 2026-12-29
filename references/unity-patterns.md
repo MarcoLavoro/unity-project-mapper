@@ -1,10 +1,10 @@
 # Unity Patterns Library
 
-Pattern comuni nei progetti Unity, organizzati per area. Usa questa libreria durante il discovery per riconoscere rapidamente cosa stai guardando.
+Common patterns in Unity projects, organised by area. Use this library during discovery to recognise quickly what you are looking at.
 
-> **File lungo: apri solo la sezione che ti serve.** `Grep "^## "` su questo file per i numeri di riga, poi `Read` con `offset` fino al titolo successivo. I titoli sono quelli dell'indice qui sotto.
+> **Long file: open only the section you need.** `Grep "^## "` on this file for the line numbers, then `Read` with `offset` up to the next heading. The headings are those of the contents below.
 
-## Indice
+## Contents
 1. [Render pipelines](#render-pipelines)
 2. [Input systems](#input-systems)
 3. [Asset loading](#asset-loading)
@@ -19,30 +19,30 @@ Pattern comuni nei progetti Unity, organizzati per area. Usa questa libreria dur
 
 ## Render Pipelines
 
-> Quale pipeline è **attiva** lo dice l'asset assegnato nei Graphics/Quality settings (`GraphicsSettings.currentRenderPipeline`; `null` = Built-in), non la presenza di un file o di un package: procedura nella fase 1.2 di `references/discovery-protocol.md`. I «rivelatori» qui sotto sono indizi.
+> Which pipeline is **active** is told by the asset assigned in the Graphics/Quality settings (`GraphicsSettings.currentRenderPipeline`; `null` = Built-in), not by the presence of a file or a package: procedure in phase 1.2 of `references/discovery-protocol.md`. The "tells" below are clues.
 
 ### Built-in (legacy)
-- **Rivelatori**: nessun Render Pipeline Asset assegnato nei Graphics/Quality settings
-- **Shader tipici**: `Standard`, `Mobile/Diffuse`, `Particles/Standard`
+- **Tells**: no Render Pipeline Asset assigned in the Graphics/Quality settings
+- **Typical shaders**: `Standard`, `Mobile/Diffuse`, `Particles/Standard`
 - **Post-processing**: Post Processing Stack v2 (package `com.unity.postprocessing`)
-- **Note**: la pipeline storica, quella di gran parte dei tutorial vecchi. Unity l'ha **deprecata** (da Unity 6.5): se il progetto la usa, annotalo nel topic 1 come debito e non proporre lavoro nuovo che la presupponga senza dirlo.
+- **Notes**: the historical pipeline, the one in most old tutorials. Unity has **deprecated** it (since Unity 6.5): if the project uses it, note it in topic 1 as debt and do not propose new work that relies on it without saying so.
 
 ### URP (Universal Render Pipeline)
-- **Rivelatori**: package `com.unity.render-pipelines.universal`; un asset di tipo Universal Render Pipeline Asset (il nome del file è libero) con i suoi `*Renderer*.asset`
-- **Shader tipici**: `Universal Render Pipeline/Lit`, `URP/SimpleLit`, `URP/Unlit`
+- **Tells**: package `com.unity.render-pipelines.universal`; an asset of type Universal Render Pipeline Asset (the file name is free) with its `*Renderer*.asset`
+- **Typical shaders**: `Universal Render Pipeline/Lit`, `URP/SimpleLit`, `URP/Unlit`
 - **Post-processing**: Volume + Volume Profile (built-in)
-- **Renderer Features**: in `ScriptableRendererFeature` asset
-- **Note**: usata in mobile, indie, AA. Performante.
+- **Renderer Features**: in `ScriptableRendererFeature` assets
+- **Notes**: used in mobile, indie, AA. High performance.
 
 ### HDRP (High Definition Render Pipeline)
-- **Rivelatori**: package `com.unity.render-pipelines.high-definition`; un asset di tipo HD Render Pipeline Asset (nome del file libero)
-- **Shader tipici**: `HDRP/Lit`, `HDRP/Unlit`, `HDRP/Hair`
+- **Tells**: package `com.unity.render-pipelines.high-definition`; an asset of type HD Render Pipeline Asset (free file name)
+- **Typical shaders**: `HDRP/Lit`, `HDRP/Unlit`, `HDRP/Hair`
 - **Camera**: `HDAdditionalCameraData` component
-- **Note**: usata in AAA, alta fedeltà. Hardware-heavy.
+- **Notes**: used in AAA, high fidelity. Hardware-heavy.
 
 ### Custom SRP
-- **File rivelatori**: classi che estendono `RenderPipeline` o `RenderPipelineAsset`
-- **Note**: raro. Cerca nel codice `class XRenderPipeline : RenderPipeline`.
+- **Tells**: classes extending `RenderPipeline` or `RenderPipelineAsset`
+- **Notes**: rare. Search the code for `class XRenderPipeline : RenderPipeline`.
 
 ---
 
@@ -51,7 +51,7 @@ Pattern comuni nei progetti Unity, organizzati per area. Usa questa libreria dur
 ### Legacy Input
 - **API**: `Input.GetKey()`, `Input.GetAxis()`, `Input.GetButton()`
 - **File**: `ProjectSettings/InputManager.asset`
-- **Detection**: grep `Input.GetKey` / `Input.GetAxis` nel codice
+- **Detection**: grep `Input.GetKey` / `Input.GetAxis` in the code
 
 ### New Input System
 - **Package**: `com.unity.inputsystem`
@@ -59,28 +59,28 @@ Pattern comuni nei progetti Unity, organizzati per area. Usa questa libreria dur
 - **File**: `*.inputactions` in Assets/
 - **Detection**: grep `using UnityEngine.InputSystem`
 
-### Hybrid (entrambi attivi)
-- **Dove si vede**: Player setting «Active Input Handling» = **Both** (le altre voci: Old, New). A file l'indizio è il campo `activeInputHandler` di `ProjectSettings/ProjectSettings.asset`; i suoi valori numerici non sono documentati (da verificare, dic 2026): se conta, chiedi o leggi il setting dall'editor
-- **Quando capita**: migrazione in corso o entrambi necessari (es. legacy + gamepad moderno)
-- **Implicazione**: doppio sistema da mantenere
+### Hybrid (both active)
+- **Where it shows**: Player setting "Active Input Handling" = **Both** (the other entries: Old, New). In the files the clue is the `activeInputHandler` field of `ProjectSettings/ProjectSettings.asset`; its numeric values are not documented (to be verified, Dec 2026): if it matters, ask or read the setting from the editor
+- **When it happens**: migration under way or both needed (e.g. legacy + modern gamepad)
+- **Implication**: two systems to maintain
 
 ### Rewired (third-party)
-- **Asset**: `Rewired/` folder con asset proprietari
+- **Asset**: `Rewired/` folder with proprietary assets
 - **API**: `ReInput.players.GetPlayer(0).GetButton(...)`
-- **Note**: usato in giochi che richiedono multi-controller robusto
+- **Notes**: used in games that need robust multi-controller support
 
 ---
 
 ## Asset Loading
 
 ### Resources folder (legacy)
-- **Folder**: `Assets/Resources/` (e sottocartelle, qualsiasi profondità)
+- **Folder**: `Assets/Resources/` (and subfolders, at any depth)
 - **API**: `Resources.Load<T>("path")`
-- **Limite**: tutto buildato sempre, no streaming, no memory management
-- **Quando è OK**: <50 asset totali, prototipi
-- **Anti-pattern signal**: >100 asset in Resources/
+- **Limit**: everything always goes into the build, no streaming, no memory management
+- **When it is OK**: <50 assets in total, prototypes
+- **Anti-pattern signal**: >100 assets in Resources/
 
-### Addressables (modern, raccomandato)
+### Addressables (modern, recommended)
 - **Package**: `com.unity.addressables`
 - **Folder**: `Assets/AddressableAssetsData/`, `Assets/AddressableAssetGroups/`
 - **API**: `Addressables.LoadAssetAsync<T>(key)`, `Addressables.InstantiateAsync`
@@ -88,12 +88,12 @@ Pattern comuni nei progetti Unity, organizzati per area. Usa questa libreria dur
 
 ### AssetBundles (custom legacy)
 - **API**: `AssetBundle.LoadFromFile`, `AssetBundle.LoadFromMemory`
-- **Setup**: cartella build manuale + manifest
-- **Note**: pre-Addressables. Se presente in progetto moderno, spesso debito tecnico.
+- **Setup**: manual build folder + manifest
+- **Notes**: pre-Addressables. In a modern project it is often technical debt.
 
 ### Custom asset loader
-- **Pattern**: classe `AssetLoader` o `IResourceProvider` custom
-- **Detection**: cerca interfacce custom + factory method
+- **Pattern**: custom `AssetLoader` or `IResourceProvider` class
+- **Detection**: look for custom interfaces + factory methods
 
 ---
 
@@ -114,8 +114,8 @@ public class GameManager : MonoBehaviour {
 }
 ```
 - **Detection**: `DontDestroyOnLoad` + `public static.*Instance`
-- **Lifecycle**: GameObject in scena di Boot, persiste cross-scene
-- **Quando preoccuparsi**: >10 singleton suggerisce architettura over-centralizzata
+- **Lifecycle**: GameObject in the Boot scene, persists across scenes
+- **When to worry**: >10 singletons suggest an over-centralised architecture
 
 ### Service Locator
 ```csharp
@@ -123,7 +123,7 @@ public static class Services {
     public static T Get<T>() where T : class { ... }
 }
 ```
-- **Detection**: classe static con `Get<T>()` o `Register<T>()`
+- **Detection**: static class with `Get<T>()` or `Register<T>()`
 - **Alternative**: Dependency Injection
 
 ### ScriptableObject Service
@@ -131,70 +131,70 @@ public static class Services {
 [CreateAssetMenu]
 public class GameConfig : ScriptableObject { ... }
 ```
-- **Detection**: ScriptableObject referenziato da molti script
-- **Vantaggio**: editable in editor, no singleton runtime
+- **Detection**: ScriptableObject referenced by many scripts
+- **Advantage**: editable in the editor, no runtime singleton
 
 ### Dependency Injection (Zenject / VContainer / Extenject)
-- **Detection**: `using Zenject;` o `using VContainer;`
-- **Pattern**: `[Inject]` su campi, `MonoInstaller` / `LifetimeScope`
-- **Implicazione**: architettura DI-driven, design più testabile
+- **Detection**: `using Zenject;` or `using VContainer;`
+- **Pattern**: `[Inject]` on fields, `MonoInstaller` / `LifetimeScope`
+- **Implication**: DI-driven architecture, more testable design
 
 #### VContainer specifics
 - **Package**: `jp.hadashikick.vcontainer` (OpenUPM scoped registry)
-- **Composition root**: classe che estende `LifetimeScope`, registra dependencies in override di `Configure(IContainerBuilder builder)`
+- **Composition root**: class extending `LifetimeScope`, registers the dependencies by overriding `Configure(IContainerBuilder builder)`
 - **Lifetime API**:
-  - `builder.RegisterComponent(component)` — istanza esistente (es. NetworkManager già in scena)
+  - `builder.RegisterComponent(component)` — existing instance (e.g. a NetworkManager already in the scene)
   - `builder.Register<T>(Lifetime.Singleton)` — POCO singleton
-  - `builder.Register<T>(Lifetime.Scoped)` — scope figlio
-  - `builder.Register<T>(Lifetime.Transient)` — nuovo ogni inject
+  - `builder.Register<T>(Lifetime.Scoped)` — child scope
+  - `builder.Register<T>(Lifetime.Transient)` — new at every inject
   - `builder.RegisterEntryPoint<T>()` — auto-tick (Start/Tick/Dispose)
-- **Sub-scope pattern**: classi che estendono `LifetimeScope` creano scope figlio (es. `GameStateBehaviour : LifetimeScope` = scope per scena)
-- **Injection**: `[Inject]` su field/property/method, o constructor injection
-- **Quando rilevarla**: cerca `Packages/manifest.json` per `jp.hadashikick.vcontainer`, oppure grep `: LifetimeScope` o `IContainerBuilder` nel codice
+- **Sub-scope pattern**: classes extending `LifetimeScope` create a child scope (e.g. `GameStateBehaviour : LifetimeScope` = per-scene scope)
+- **Injection**: `[Inject]` on a field/property/method, or constructor injection
+- **How to detect it**: look for `jp.hadashikick.vcontainer` in `Packages/manifest.json`, or grep `: LifetimeScope` or `IContainerBuilder` in the code
 
 #### Zenject / Extenject specifics
-- **Asset**: cartella `Plugins/Zenject/` o `Plugins/Extenject/`
-- **Composition root**: `MonoInstaller` o `ScriptableObjectInstaller`
+- **Asset**: `Plugins/Zenject/` or `Plugins/Extenject/` folder
+- **Composition root**: `MonoInstaller` or `ScriptableObjectInstaller`
 - **API**: `Container.Bind<T>().AsSingle()`, `.AsTransient()`, `.FromComponentOn(...)`
-- **Context**: `SceneContext`, `ProjectContext` (cross-scene), `GameObjectContext` (sub-scope per oggetto)
+- **Context**: `SceneContext`, `ProjectContext` (cross-scene), `GameObjectContext` (per-object sub-scope)
 
 ---
 
 ## XR / VR / Hand-tracking
 
-> Alimenta il topic **3.6 VR & Interaction** (`map/3.6-vr-interaction.md`). NON catalogare ogni SDK: bastano 4 famiglie per capire "che VR è", poi mappa rig/mani/interaction in modo generico. La parte che conta è la **meccanica input→gameplay**, non l'SDK.
+> Feeds topic **3.6 VR & Interaction** (`map/3.6-vr-interaction.md`). Do NOT catalogue every SDK: 4 families are enough to tell "what kind of VR it is", then map rig/hands/interaction generically. What counts is the **input→gameplay mechanics**, not the SDK.
 
-### È un progetto XR? (detection)
-- **Package**: un plugin/SDK XR reale in `manifest.json` — `com.unity.xr.management` (loader), o `com.unity.xr.openxr` / `.meta-openxr` / `.interaction.toolkit` / `.hands` / `.oculus` (vecchio plugin), o SDK vendor (`com.meta.xr.sdk.*`, cartella `Oculus/`, script `OVR*`, Pico, Wave).
-- ⚠️ **`com.unity.modules.xr` NON conta**: è il modulo built-in presente in ogni progetto Unity → da solo è un falso positivo. Serve un plugin/loader/SDK, non il modulo.
-- Se presente → compila il topic 3.6. Se assente → progetto non-VR: 3.6 = `n/a` in INDEX.
+### Is it an XR project? (detection)
+- **Package**: a real XR plugin/SDK in `manifest.json` — `com.unity.xr.management` (loader), or `com.unity.xr.openxr` / `.meta-openxr` / `.interaction.toolkit` / `.hands` / `.oculus` (old plugin), or a vendor SDK (`com.meta.xr.sdk.*`, `Oculus/` folder, `OVR*` scripts, Pico, Wave).
+- ⚠️ **`com.unity.modules.xr` does NOT count**: it is the built-in module present in every Unity project → on its own it is a false positive. You need a plugin/loader/SDK, not the module.
+- If present → fill in topic 3.6. If absent → not a VR project: 3.6 = `n/a` in INDEX.
 
-### Le 4 famiglie (riconoscile, non catalogarle)
-| Famiglia | Detection | Note |
+### The 4 families (recognise them, do not catalogue them)
+| Family | Detection | Notes |
 |---|---|---|
-| **OpenXR base** | `com.unity.xr.openxr` + `XROrigin`; su Quest anche `com.unity.xr.meta-openxr` | Plugin loader standard Unity; spesso sotto XRI. È la strada attuale anche per Meta Quest |
-| **XRI (XR Interaction Toolkit)** | `com.unity.xr.interaction.toolkit`, `XRGrabInteractable`, `XRRayInteractor` | Astrazione interazione Unity-native (grab/ray/poke/direct) |
-| **Meta SDK (OVR)** | `OVRCameraRig`, `OVRSkeleton`, `OVRHand`, cartella `Oculus/`, `com.meta.xr.sdk.*` | Hand-tracking Quest; skeleton + capsule fisiche generate a runtime. Se il loader è ancora `com.unity.xr.oculus`: deprecato da Unity 6.5 (sostituto: OpenXR + `com.unity.xr.meta-openxr`) → debito da annotare nel topic 3.6 |
-| **XR Hands** | `com.unity.xr.hands`, `XRHand`, `XRHandJoint` | Hand-tracking cross-vendor Unity-native |
+| **OpenXR base** | `com.unity.xr.openxr` + `XROrigin`; on Quest also `com.unity.xr.meta-openxr` | Unity's standard plugin loader; often underneath XRI. It is the current route for Meta Quest too |
+| **XRI (XR Interaction Toolkit)** | `com.unity.xr.interaction.toolkit`, `XRGrabInteractable`, `XRRayInteractor` | Unity-native interaction abstraction (grab/ray/poke/direct) |
+| **Meta SDK (OVR)** | `OVRCameraRig`, `OVRSkeleton`, `OVRHand`, `Oculus/` folder, `com.meta.xr.sdk.*` | Quest hand-tracking; skeleton + physics capsules generated at runtime. If the loader is still `com.unity.xr.oculus`: deprecated since Unity 6.5 (replacement: OpenXR + `com.unity.xr.meta-openxr`) → debt to note in topic 3.6 |
+| **XR Hands** | `com.unity.xr.hands`, `XRHand`, `XRHandJoint` | Unity-native cross-vendor hand-tracking |
 
 ### Rig / camera
-- Cerca `OVRCameraRig` (Meta) o `XROrigin` (Unity). È il punto di tracking origin + camera HMD.
-- Documenta: dove vive (prefab/scena), tracking origin (Floor/Device).
+- Look for `OVRCameraRig` (Meta) or `XROrigin` (Unity). It is the tracking origin + HMD camera.
+- Document: where it lives (prefab/scene), tracking origin (Floor/Device).
 
-### Sistema mani (hand-tracking)
-- **Meta**: `OVRSkeleton` espone bone + **capsule fisiche generate a runtime** → i nomi reali delle capsule/ossa si scoprono **solo in Play** = marca `🎮[RUNTIME]` nel topic 3.6.
-- **XR Hands**: `XRHandSubsystem` + `XRHandJoint` (joint enumerati, più stabili da grep).
-- Punto chiave da mappare: **da dove vengono i collider** che toccano il gameplay (skeleton auto-gen vs collider manuali su prefab).
+### Hand system (hand-tracking)
+- **Meta**: `OVRSkeleton` exposes bones + **physics capsules generated at runtime** → the real names of the capsules/bones are found out **only in Play** = mark `🎮[RUNTIME]` in topic 3.6.
+- **XR Hands**: `XRHandSubsystem` + `XRHandJoint` (enumerated joints, more reliable to grep).
+- Key point to map: **where the colliders** that touch the gameplay **come from** (auto-generated by the skeleton vs manual colliders on a prefab).
 
 ### Interaction tools
-- **grab**: `XRGrabInteractable` (XRI) o grab custom; **ray**: `XRRayInteractor`; **poke**: `XRPokeInteractor`; **direct**: collisione diretta capsula↔oggetto (comune in physics-VR senza XRI).
+- **grab**: `XRGrabInteractable` (XRI) or custom grab; **ray**: `XRRayInteractor`; **poke**: `XRPokeInteractor`; **direct**: direct capsule↔object collision (common in physics-VR without XRI).
 
-### Meccanica "input fisico → gameplay" (il cuore dei physics-VR)
-Pattern ricorrente nei giochi VR physics-based (es. calcio da tavolo, ping-pong, percussioni):
-- L'oggetto di gioco ha un **rigidbody proxy**; la mano non lo "afferra" ma lo **colpisce**.
-- **Gating per nome**: `collider.name.Contains("Hand")` (o tag) filtra quali collider contano come "mano". ⚠️ fragile: dipende dal naming runtime dello skeleton → segnalalo in §3.6 "accoppiamenti fragili" + spesso `🎮[RUNTIME]`.
-- **Velocità → impulso**: la velocità della capsula mano al contatto → `Rigidbody.AddForce`/impulso sull'oggetto.
-- Documenta questi 3 passaggi: senza, ogni modifica al gameplay richiede di rileggere il codice fisica da zero.
+### "Physical input → gameplay" mechanics (the heart of physics-VR)
+Recurring pattern in physics-based VR games (e.g. table football, ping-pong, percussion):
+- The game object has a **proxy rigidbody**; the hand does not "grab" it but **hits** it.
+- **Gating by name**: `collider.name.Contains("Hand")` (or a tag) filters which colliders count as a "hand". ⚠️ fragile: it depends on the skeleton's runtime naming → report it in §3.6 "Fragile couplings" + often `🎮[RUNTIME]`.
+- **Velocity → impulse**: the velocity of the hand capsule on contact → `Rigidbody.AddForce`/impulse on the object.
+- Document these 3 steps: without them, every gameplay change means reading the physics code again from scratch.
 
 ---
 
@@ -203,16 +203,16 @@ Pattern ricorrente nei giochi VR physics-based (es. calcio da tavolo, ping-pong,
 ### ECS / DOTS
 - **Package**: `com.unity.entities`
 - **Detection**: 
-  - `: IComponentData` (componente)
-  - `: ISystem` o `SystemBase` (sistema)
+  - `: IComponentData` (component)
+  - `: ISystem` or `SystemBase` (system)
   - `[BurstCompile]`
-- **Folder**: spesso `Systems/`, `Components/`, `Aspects/`
-- **Implicazione**: paradigma totalmente diverso da MonoBehaviour. Performance-critical.
+- **Folder**: often `Systems/`, `Components/`, `Aspects/`
+- **Implication**: a paradigm totally different from MonoBehaviour. Performance-critical.
 
 ### MVC / MVP / MVVM
-- **Folder structure**: `Models/`, `Views/`, `Controllers/` o `Presenters/` o `ViewModels/`
-- **Detection**: nomi classi con suffix (`*Controller`, `*Presenter`, `*View`)
-- **Note**: spesso applicato solo alla UI, non a tutto il progetto
+- **Folder structure**: `Models/`, `Views/`, `Controllers/` or `Presenters/` or `ViewModels/`
+- **Detection**: class names with a suffix (`*Controller`, `*Presenter`, `*View`)
+- **Notes**: often applied only to the UI, not to the whole project
 
 ### Event-driven (ScriptableObject events)
 - **Pattern**:
@@ -223,13 +223,13 @@ Pattern ricorrente nei giochi VR physics-based (es. calcio da tavolo, ping-pong,
       public void Raise() => OnRaise?.Invoke();
   }
   ```
-- **Detection**: ScriptableObject con `event Action` o `UnityEvent`
-- **Implicazione**: forte decoupling, asset-driven
+- **Detection**: ScriptableObject with `event Action` or `UnityEvent`
+- **Implication**: strong decoupling, asset-driven
 
 ### Event-driven (C# events / Action)
 - **Pattern**: `public static event Action OnPlayerDeath;`
-- **Detection**: `event Action` in classi static o Managers
-- **Implicazione**: decoupling via codice, no asset
+- **Detection**: `event Action` in static classes or Managers
+- **Implication**: decoupling through code, no assets
 
 ### State Machine (custom)
 - **Pattern**: enum + switch in Update
@@ -237,33 +237,33 @@ Pattern ricorrente nei giochi VR physics-based (es. calcio da tavolo, ping-pong,
   enum GameState { Menu, Playing, Paused }
   void Update() { switch(state) { ... } }
   ```
-- **Framework**: Animator (con state behaviour), UnityStateMachine, FSM custom
+- **Framework**: Animator (with state behaviours), UnityStateMachine, custom FSM
 
 ### State Machine (Gang of Four pattern)
-- **Pattern**: stati come classi separate che estendono `BaseState` abstract
+- **Pattern**: states as separate classes extending an abstract `BaseState`
   ```csharp
   abstract class ConnectionState { abstract void Enter(), Exit(), OnXxx(); }
   class OfflineState : ConnectionState { ... }
   class HostingState : ConnectionState { ... }
   ```
-- **Detection**: classe astratta + N classi concrete in cartella `States/` o `*State/`
-- **Implicazione**: pulizia, ma serve aggiornare tutte le transizioni quando si aggiunge uno stato
+- **Detection**: abstract class + N concrete classes in a `States/` or `*State/` folder
+- **Implication**: clean, but adding a state means updating all the transitions
 
 ### Client/Server Class Split (Netcode convention)
 
-Pattern dominante nei progetti Unity Netcode for GameObjects / Mirror dove la logica server-authoritative e quella client-visualization vengono separate in **classi distinte** invece che gestite con `if (IsServer)` / `if (IsClient)` sparsi.
+Dominant pattern in Unity Netcode for GameObjects / Mirror projects, where server-authoritative logic and client visualization are split into **distinct classes** instead of being handled with scattered `if (IsServer)` / `if (IsClient)`.
 
 - **Detection**:
-  - Coppie di classi `ServerXxx` + `ClientXxx` con stesso suffisso
+  - Pairs of classes `ServerXxx` + `ClientXxx` with the same suffix
   - Partial classes split: `Xxx.cs` + `Xxx.Client.cs`
-  - Prefab che hanno entrambi gli script (server + client)
-- **Esempi tipici**:
-  - `ServerCharacter` (NetworkBehaviour autoritativo) + `ClientCharacter` (visualizzazione)
+  - Prefabs holding both scripts (server + client)
+- **Typical examples**:
+  - `ServerCharacter` (authoritative NetworkBehaviour) + `ClientCharacter` (visualization)
   - `ServerCharSelectState` + `ClientCharSelectState`
-  - `MeleeAction.cs` (logica) + `MeleeAction.Client.cs` (FX visivi)
-- **Convenzione**: ogni script fa early-return su `!IsServer` / `!IsClient`
-- **Quando documentarla**: se rilevi >5 coppie ServerX/ClientX, è il pattern dominante — flaggalo nel topic 3 (`map/3-architecture.md`) come convenzione principale
-- **Implicazione per nuovi feature**: aggiungere gameplay nuovo richiede replicare il pattern (1 file server + 1 file client). Non shortcuttare con if-server in classe singola.
+  - `MeleeAction.cs` (logic) + `MeleeAction.Client.cs` (visual FX)
+- **Convention**: every script does an early return on `!IsServer` / `!IsClient`
+- **When to document it**: >5 ServerX/ClientX pairs make it the dominant pattern — flag it in topic 3 (`map/3-architecture.md`) as the main convention
+- **Implication for new features**: adding new gameplay means replicating the pattern (1 server file + 1 client file). No shortcuts with if-server in a single class.
 
 ---
 
@@ -272,34 +272,34 @@ Pattern dominante nei progetti Unity Netcode for GameObjects / Mirror dove la lo
 ### PlayerPrefs (basic)
 - **API**: `PlayerPrefs.SetInt`, `PlayerPrefs.GetString`
 - **Storage**: Windows Registry / macOS plist / Android SharedPreferences
-- **Limite**: solo key-value primitivi, no oggetti complessi
+- **Limit**: primitive key-values only, no complex objects
 
 ### JSON serialization
-- **API**: `JsonUtility.ToJson` (Unity-native) o `Newtonsoft.Json` (più potente)
-- **Detection**: file `.json` in `Application.persistentDataPath`
+- **API**: `JsonUtility.ToJson` (Unity-native) or `Newtonsoft.Json` (more powerful)
+- **Detection**: `.json` files in `Application.persistentDataPath`
 
 ### Binary serialization (legacy)
 - **API**: `BinaryFormatter`
-- **Note**: obsoleto e sconsigliato da Microsoft per motivi di sicurezza (deserializzare dati non fidati esegue codice); spesso in progetti vecchi → segnalalo nel topic 7
+- **Notes**: obsolete and advised against by Microsoft for security reasons (deserializing untrusted data executes code); often in old projects → report it in topic 7
 
 ### Easy Save (third-party)
 - **Package**: asset store
 - **API**: `ES3.Save("key", value)`
-- **Note**: gestisce serializzazione automatica anche per tipi Unity
+- **Notes**: handles automatic serialization for Unity types too
 
-### Save System custom
-- **Pattern**: classe `SaveManager` + `ISaveable` interface
-- **Detection**: cerca metodi `Save()` / `Load()` + interfaccia comune
+### Custom save system
+- **Pattern**: `SaveManager` class + `ISaveable` interface
+- **Detection**: look for `Save()` / `Load()` methods + a common interface
 
 ---
 
 ## Common Third-party Frameworks
 
-| Framework | Detection | Cosa fa |
+| Framework | Detection | What it does |
 |---|---|---|
 | **DOTween** | `using DG.Tweening;` | Animation tweening |
 | **LeanTween** | `LeanTween.move(` | Tweening (lightweight) |
-| **UniTask** | `using Cysharp.Threading.Tasks;` | async/await per Unity |
+| **UniTask** | `using Cysharp.Threading.Tasks;` | async/await for Unity |
 | **Odin Inspector** | `using Sirenix.OdinInspector;` | Enhanced inspector |
 | **Easy Save** | `using ES3;` | Save system |
 | **FMOD** | `using FMODUnity;` | Audio middleware |
@@ -310,36 +310,36 @@ Pattern dominante nei progetti Unity Netcode for GameObjects / Mirror dove la lo
 | **Behavior Designer** | `Assets/Behavior Designer/` | Behavior trees |
 | **NodeCanvas** | `using NodeCanvas;` | Behavior trees + FSM |
 | **Animancer** | `using Animancer;` | Animation runtime control |
-| **TextMeshPro** | `using TMPro;` | Testo avanzato (incluso in Unity) |
-| **Cinemachine** | 3.x: `using Unity.Cinemachine;` + `CinemachineCamera` · 2.x: `using Cinemachine;` + `CinemachineVirtualCamera` / `CinemachineFreeLook` | Camera procedurale (package `com.unity.cinemachine`). Le due major non sono compatibili a livello di sorgente: annota quale |
-| **Shader Graph** | `*.shadergraph` files | Shader visual editor |
-| **VFX Graph** | `*.vfx` files | VFX visual editor |
+| **TextMeshPro** | `using TMPro;` | Advanced text (included in Unity) |
+| **Cinemachine** | 3.x: `using Unity.Cinemachine;` + `CinemachineCamera` · 2.x: `using Cinemachine;` + `CinemachineVirtualCamera` / `CinemachineFreeLook` | Procedural camera (package `com.unity.cinemachine`). The two majors are not source-compatible: note which one |
+| **Shader Graph** | `*.shadergraph` files | Visual shader editor |
+| **VFX Graph** | `*.vfx` files | Visual VFX editor |
 
 ---
 
 ## Antipattern Detection
 
-Pattern che valgono la pena segnalare nella mappa (topic 7 Lessons, `map/7-lessons.md`) senza giudizio, ma per consapevolezza:
+Patterns worth reporting in the map (topic 7 Lessons, `map/7-lessons.md`), without judgement, for awareness:
 
 ### FindObjectOfType abuse
 - **Detection**: grep `FindObjectOfType|FindObjectsOfType|FindFirstObjectByType|FindAnyObjectByType|GameObject\.Find`
-- **Problema**: costoso, fragile, non testabile
-- **API**: `FindObjectOfType` è obsoleto, e nelle versioni recenti di Unity 6 è deprecato anche `FindFirstObjectByType`; il sostituto è `FindAnyObjectByType`. Le occorrenze delle prime due sono anche debito di upgrade
-- **Soglia**: >20 occorrenze = pattern problematico
+- **Problem**: expensive, fragile, not testable
+- **API**: `FindObjectOfType` is obsolete, and in recent Unity 6 versions `FindFirstObjectByType` is deprecated too; the replacement is `FindAnyObjectByType`. Occurrences of the first two are upgrade debt as well
+- **Threshold**: >20 occurrences = problematic pattern
 
 ### Static state leak
-- **Detection**: `public static` campi (non property) modificabili
-- **Problema**: stato globale non controllato, difficile da resettare tra sessioni di gioco
+- **Detection**: modifiable `public static` fields (not properties)
+- **Problem**: uncontrolled global state, hard to reset between game sessions
 
 ### God object
-- **Detection**: classe MonoBehaviour con >500 righe e molte responsabilità
-- **Problema**: difficile da modificare senza rompere altro
+- **Detection**: MonoBehaviour class with >500 lines and many responsibilities
+- **Problem**: hard to change without breaking something else
 
-### Resources tutto-dentro
-- **Detection**: `Assets/Resources/` con >100 asset
-- **Problema**: tutto nel build sempre, no memory management
+### Everything in Resources
+- **Detection**: `Assets/Resources/` with >100 assets
+- **Problem**: everything always in the build, no memory management
 
 ### Coroutine spaghetti
-- **Detection**: `StartCoroutine` annidate o catene lunghe di yield
-- **Problema**: error handling difficile, debugging complesso
-- **Migration**: UniTask risolve molti casi
+- **Detection**: nested `StartCoroutine` calls or long yield chains
+- **Problem**: difficult error handling, complex debugging
+- **Migration**: UniTask solves many cases

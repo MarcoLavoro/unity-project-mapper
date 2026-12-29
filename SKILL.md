@@ -1,77 +1,78 @@
 ---
 name: unity-project-mapper
 description: >-
-  Usa e mantiene la mappa architetturale `pmap/` di un progetto Unity: INDEX always-on + un file per topic in map/ + STATUS + CHANGELOG. Usala a mappa esistente, per CONSULTARLA o AGGIORNARLA: il task tocca un topic non esplorato (Grow), l'architettura è cambiata (nuova scena, manager, ScriptableObject, refactor), a fine task con auto-update attivo, all'handoff di fine sessione, o su avviso degli hook «PMAP COPERTURA» / «PMAP GONFIO» / «PMAP SFORATO». Trigger: «leggi INDEX e continua», «aggiorna la mappa», «questa area non è mappata». Mappa assente, da riconfigurare o da migrare → `unity-project-mapper-setup`. Progetto non Unity → `project-mapper`.
-compatibility: Funziona da sola con gli strumenti di lettura e modifica file. Gli hook di guardia sono opzionali e richiedono Windows PowerShell 5.1 oppure bash (macOS, Linux, Git Bash). Opzionali anche il preflight del Play (solo PowerShell) e un server MCP di Unity con l'Editor aperto.
+  Uses and maintains the `pmap/` architecture map of a Unity project: always-on INDEX + one file per topic in map/ + STATUS + CHANGELOG. Use it when the map exists, to CONSULT or UPDATE it: the task touches an unexplored topic (Grow), the architecture changed (new scene, manager, ScriptableObject, refactor), end of task with auto-update on, end-of-session handoff, or a `PMAP …` hook warning. Triggers: "read INDEX and continue", "update the map", «leggi INDEX e continua», «aggiorna la mappa». Map missing, to reconfigure or migrate → `unity-project-mapper-setup`. Not a Unity project → `project-mapper`.
+compatibility: Works on its own with the file reading and editing tools. The guard hooks are optional and need Windows PowerShell 5.1 or bash (macOS, Linux, Git Bash). Also optional: the Play preflight (PowerShell only) and a Unity MCP server with the Editor open.
 ---
 
-# Unity Project Mapper — uso e manutenzione
+# Unity Project Mapper — use and maintenance
 
-Mappa `pmap/` già esistente: consultarla e tenerla al passo. **Questo file è un indice**: le Regole valgono sempre, il resto si apre solo per la situazione in corso (tabella «Cosa fare»).
+The `pmap/` map already exists: consult it and keep it current. **This file is an index**: the Rules always apply, the rest is opened only for the situation at hand ("What to do" table).
 
-## Regole sempre valide
+## Rules that always apply
 
-Valgono a ogni scrittura in `pmap/`, anche sotto soglia: la mappa si paga a ogni sessione, quindi si tiene magra mentre la si scrive.
+They hold for every write in `pmap/`, even under the limits: the map is paid for every session.
 
-1. **Un topic = un file** in `map/N-topic.md`, dalla prima scrittura. Oltre soglia → sotto-topic `map/N.M-sottotopic.md`, con la sua riga in INDEX: 2.5 → un file per scena, 3 → uno per sistema critico.
-2. **Soglie in caratteri, mai in righe**: INDEX ~4000 · STATUS ~3000 · topic ~6000 · CHANGELOG ~20000. Fanno fede i valori in `assets/housekeeping-check.ps1`, che è anche ciò che li controlla.
-3. **Voci asciutte**: `File.cs:riga` (o `File.cs::Simbolo` se la riga cambia spesso; in scene e prefab `Scena › Oggetto › Componente.campo`) + **una riga** di sintesi ≤ ~120 c. Tabelle e bullet. Riga oltre ~300 c = paragrafo → riscrivila.
-4. **STATUS = solo il task corrente.** Tutto il resto → `STATUS.archive.md`.
-5. **Indicizzato**: ogni file di `map/` ha una riga nel routing di INDEX. Nessun file orfano.
-6. **Niente duplicati**: un'informazione vive in un posto solo; altrove un puntatore.
-7. **Una scrittura è finita solo se il file è sotto soglia.** Chi scrive pota, subito e solo quel file. In `pmap/` usa `Edit`/`Write`, non la shell: l'hook vede solo quelli.
-8. **Ogni cosa nel suo topic.** Ciò che capisci del progetto (flusso scene, manager, cablaggi, SO, caricamento asset) va nel topic strutturale di competenza. Lessons e quick-lookup tengono solo trappole già pagate e puntatori «dove sta»: altrimenti l'architettura resta 🟡.
+1. **One topic = one file** in `map/N-topic.md`, from the first write. Over the limit → sub-topic `map/N.M-subtopic.md`, with its own row in INDEX: 2.5 → one file per scene, 3 → one per critical system.
+2. **Limits in characters, never in lines**: INDEX ~4000 · STATUS ~3000 · topic ~6000 · CHANGELOG ~20000. Authoritative values: `assets/housekeeping-check.ps1`, which checks them.
+3. **Dry entries**: `File.cs:line` (or `File.cs::Symbol` if the line changes often; in scenes and prefabs `Scene › Object › Component.field`) + **one line** of summary ≤ ~120 chars. Tables and bullets. A line over ~300 chars = a paragraph → rewrite it.
+4. **STATUS = the current task only.** Everything else → `STATUS.archive.md`.
+5. **Indexed**: every file in `map/` has a row in the INDEX routing. No orphan files.
+6. **No duplicates**: a piece of information lives in one place; elsewhere, a pointer.
+7. **A write is finished only when the file is under its limit.** Whoever writes prunes, right away and only that file. In `pmap/` use `Edit`/`Write`, not the shell: the hook sees only those.
+8. **Everything in its own topic.** What you understand about the project (scene flow, managers, wiring, SOs) goes into the structural topic it belongs to. Lessons and quick-lookup hold only traps already paid for and "where is it" pointers.
 
-La mappa descrive ciò che c'è: niente proposte di refactoring, e ciò che non trovi è «Non rilevato — chiedi al team», mai inventato.
+The map describes what is there: no refactoring proposals, and what you cannot find is "Not found — ask the team", never made up.
 
-## Cosa fare → cosa aprire
+## Language and Italian maps
 
-| Situazione | Azione | Apri |
+Answer in the user's language. Write entries in the language the map already uses. Maps made by the earlier Italian version are valid as they are: keep their headings, do not translate them or add an English twin. "START HERE" = `DA QUI` · "Current task" = `Task corrente` · "To explore:" = `Da esplorare:` · `at end of task` = `a fine task` · `PMAP COVERAGE / OVERSIZE / BLOATED / UNINDEXED / LEGACY` = `COPERTURA / SFORATO / GONFIO / INDICE / VECCHIO`.
+
+## What to do → what to open
+
+| Situation | Action | Open |
 |---|---|---|
-| Orientarsi, riprendere un task | §Consultare | — |
-| Il task tocca un topic ⬜/🟡 · `PMAP COPERTURA` · fine task con `Auto-update: a fine task` | Grow su quel solo topic, senza chiedere | `references/grow.md` |
-| Architettura cambiata, topic ✅ non più allineato | Update mirato del solo file toccato | `references/grow.md` §Update |
-| Fine task con `Scene: on` | Ricontrolla la scene list | `references/grow.md` §Scene list |
-| `PMAP SFORATO` (dopo una scrittura) | Pota subito quel file, senza chiedere | `references/housekeeping-protocol.md` §Alla scrittura + la sezione del file |
-| `PMAP GONFIO` (all'avvio) | **Chiedi**: «housekeeping ora, o procedo col task e rimando?» Se rimanda: non riproporlo | Su sì: `references/housekeeping-protocol.md` |
-| `PMAP INDICE` (all'avvio) | Aggiungi la riga di routing alla prima scrittura (Regola 5) | — |
-| Contesto in esaurimento · handoff richiesto | §Handoff | — |
-| Voce `🎮[RUNTIME]` | Solo in Play, non nel codice: entra in Play e **dumpa lo stato prima di toccare qualunque cosa** | `assets/runcommand-template.md` |
-| `pmap/MAP.md` o `STATUS-NOW/REF.md` | Layout precedente, valido: leggi MAP per sezione; si spezza al primo housekeeping | `references/housekeeping-protocol.md` §D |
-| Mappa assente · `PMAP VECCHIO` · `PROJECT_MAP.md` · riconfigurare · rifare tutto | Non qui | skill `unity-project-mapper-setup` |
-| Progetto non Unity | Non qui | skill `project-mapper` |
+| Getting oriented, resuming a task | §Consulting | — |
+| The task touches a ⬜/🟡 topic · `PMAP COVERAGE` · end of task with `Auto-update: at end of task` | Grow on that topic only, without asking | `references/grow.md` |
+| Architecture changed, ✅ topic no longer aligned | Targeted update of the touched file only | `references/grow.md` §Update |
+| End of task with `Scene: on` | Check the scene list again | `references/grow.md` §Scene list |
+| `PMAP OVERSIZE` (after a write) | Prune that file right away, without asking | `references/housekeeping-protocol.md` §On write + the section for that file |
+| `PMAP BLOATED` (at start) | **Ask**: "housekeeping now, or go on with the task and postpone?" If postponed: do not bring it up again | On yes: `references/housekeeping-protocol.md` |
+| `PMAP UNINDEXED` (at start) | Add the routing row at the first write (Rule 5) | — |
+| Context running out · handoff requested | §Handoff | — |
+| `🎮[RUNTIME]` entry | Only in Play, not in the code: enter Play and **dump the state before touching anything** | `assets/runcommand-template.md` |
+| `pmap/MAP.md` or `STATUS-NOW/REF.md` | Earlier layout, valid: read MAP by section; it is split at the first housekeeping | `references/housekeeping-protocol.md` §D |
+| Map missing · `PMAP LEGACY` · `PROJECT_MAP.md` · reconfigure · redo everything | Not here | skill `unity-project-mapper-setup` |
+| Not a Unity project | Not here | skill `project-mapper` |
 
-Di una reference lunga apri **solo la sezione** che serve (`Grep` sull'heading → `Read` con offset).
+Of a long reference open **only the section** you need (`Grep` on the heading).
 
-## Consultare
+## Consulting
 
-1. Leggi `pmap/INDEX.md` intero, prima di qualsiasi file di codice o scena. Se esiste sia in root sia in `.claude/`, vale la più recente: segnala il doppione.
-2. Apri **solo** i `map/N-topic.md` che il task tocca, seguendo il «Dove» del routing.
-3. `STATUS.md` solo se riprendi un task. `STATUS.archive.md` e `CHANGELOG.md`: solo `Grep` (al CHANGELOG si aggiunge in testa).
-4. ⬜ o 🟡 = **non ancora mappato**, non "non esiste": se quel topic serve → Grow.
+1. Read the whole `pmap/INDEX.md` before any code or scene file. If it exists both in the root and in `.claude/`, the most recent one counts: report the duplicate.
+2. Open **only** the `map/N-topic.md` files the task touches. When in doubt one topic more, not all of them.
+3. `STATUS.md` only when resuming a task. The other files: `Grep` only.
+4. ⬜ or 🟡 = **not mapped yet**, not "does not exist": if you need it → Grow.
 
-Apri codice e scene quando devi modificarli, non per orientarti: per quello c'è la mappa.
+## End-of-session handoff
 
-## Handoff di fine sessione
+Context running out, or handoff asked by the user: do not explore, no Grow, no shell. The `context-guard` mod, if installed, triggers it by itself and enforces it (writes only in `pmap/` or to `HANDOFF.md` in the root; `Grep` only with an explicit `path`). Write only the handoff, in this order:
 
-Contesto in esaurimento o consegna chiesta dall'utente: non esplorare, non fare Grow, niente shell. La mod `context-guard`, se installata, lo fa scattare da sola e lo impone (scritture solo in `pmap/` o su `HANDOFF.md` nella radice; `Grep` solo con `path` esplicito). Scrivi solo la consegna, in quest'ordine:
+1. `STATUS.md` — current task, done, to do, files touched, and the **user's request left pending** in their own words.
+2. `INDEX.md` › "START HERE" — one or two lines + the next step.
+3. `CHANGELOG.md` — one row.
 
-1. `STATUS.md` — task corrente, fatto, da fare, file toccati, e la **richiesta dell'utente rimasta in sospeso** con le sue parole.
-2. `INDEX.md` › "DA QUI" — una o due righe + il prossimo passo.
-3. `CHANGELOG.md` — una riga.
+Rule 7 applies. `PMAP COVERAGE` during a handoff: do not write into the topics, the ones to explore go in `STATUS.archive.md` §Grow. Map missing → the handoff goes into `HANDOFF.md` in the root.
 
-Vale la Regola 7. `PMAP COPERTURA` in handoff: non scrivere nei topic, quelli da esplorare vanno in `STATUS.archive.md` §Grow. Mappa assente → la consegna va in `HANDOFF.md` nella radice.
+## References and assets
 
-## Reference e asset
-
-- `references/grow.md` — Grow, Update, scene list, auto-update, criterio dei marcatori
-- `references/housekeeping-protocol.md` — potatura alla scrittura e housekeeping completo (§A–§E)
-- `references/discovery-protocol.md` — fasi dell'esplorazione; in Grow una sola, scelta dall'indice in testa
-- `references/unity-patterns.md` — pattern Unity da riconoscere durante le fasi
-- `references/mcp-extraction.md` — scene e cablaggi dal server MCP invece che dal YAML (solo con `MCP: on`)
-- `references/hook-setup.md` — installazione e portabilità degli hook (serve al setup)
-- `assets/housekeeping-check.ps1` — l'hook che emette gli avvisi `PMAP …` (identico in `project-mapper`) · `pmap-guard-hook.json` — blocco per `settings.local.json`
-- `assets/housekeeping-check.sh` — lo stesso hook in bash, per macOS e Linux
-- `assets/preflight-play.ps1` — hook `PreToolUse` prima di ogni Play: al suo avviso `[preflight Play]` sistema l'ambiente, poi il Play
-- `assets/runcommand-template.md` — forma canonica di `Unity_RunCommand`
-- `assets/index_template.md` · `topic_template.md` · `project_status_template.md` · `changelog_template.md` · `claude-rule-mappa.md` · `workflow-rules.md` — per il setup
+- `references/grow.md` — Grow, update, scene list, auto-update, marker criteria
+- `references/housekeeping-protocol.md` — pruning on write and full housekeeping (§A–§E)
+- `references/discovery-protocol.md` — exploration phases; Grow reads just one
+- `references/unity-patterns.md` — Unity patterns to recognise
+- `references/mcp-extraction.md` — scenes and wiring from the MCP server (only with `MCP: on`)
+- `references/hook-setup.md` — hook installation (for the setup)
+- `assets/housekeeping-check.ps1` · `.sh` (macOS, Linux) — the hook behind the `PMAP …` warnings
+- `assets/preflight-play.ps1` — hook before every Play: at its `[preflight Play]` warning fix the environment first, then Play
+- `assets/runcommand-template.md` — canonical form of `Unity_RunCommand`
+- the other `assets/` — templates used by the setup

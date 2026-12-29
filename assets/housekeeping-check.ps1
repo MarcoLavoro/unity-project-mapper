@@ -1,53 +1,57 @@
-# Hook pmap (WARN-ONLY): controlla che pmap/ resti modulare, indicizzato e token-efficiente.
-# Esce SEMPRE 0. Due modi, stesse soglie:
-#   default       -> SessionStart: controlla tutta pmap/ -> avviso PMAP GONFIO.
-#   -TouchedFile  -> PostToolUse su Edit/Write: controlla SOLO il file appena scritto (percorso
-#                    letto dal JSON su stdin) -> avviso PMAP SFORATO. Sotto soglia: silenzio.
-#                    Se il file scritto e' di fine task (STATUS, CHANGELOG, lessons, quick-lookup)
-#                    e in INDEX restano topic strutturali incompleti -> avviso PMAP COPERTURA.
+# pmap hook (WARN-ONLY): checks that pmap/ stays modular, indexed and token-efficient.
+# ALWAYS exits 0. Two modes, same limits:
+#   default       -> SessionStart: checks the whole pmap/ -> PMAP BLOATED warning.
+#   -TouchedFile  -> PostToolUse on Edit/Write: checks ONLY the file just written (path read from
+#                    the JSON on stdin) -> PMAP OVERSIZE warning. Under the limit: silence.
+#                    If the file written is an end-of-task one (STATUS, CHANGELOG, lessons,
+#                    quick-lookup) and INDEX still has incomplete structural topics -> PMAP COVERAGE.
 #
-# Perche' alla scrittura: chi scrive ha gia' il file in contesto, potare li' costa poco. Se si
-# aspetta l'avvio dopo, il file gonfio va riletto apposta e va interrotto l'utente per chiedere.
-# SessionStart resta la rete: scritture da shell (PostToolUse non le vede), file gia' gonfi, layout vecchio.
+# Why on write: whoever writes already has the file in context, so pruning is cheap there. Waiting
+# for the next start means re-reading the bloated file on purpose and interrupting the user to ask.
+# SessionStart is the safety net: writes from the shell (PostToolUse does not see them), files
+# already bloated, old layout.
 #
-# Perche' a inizio sessione e non a fine: a fine sessione l'avviso arriva quando i file gonfi
-# sono gia' stati letti per tutta la sessione (costo pagato) e il contesto e' pieno, quindi la
-# potatura costa il massimo. All'avvio il contesto e' vuoto: si pota prima di pagare.
+# Why at session start and not at the end: at the end the warning comes when the bloated files have
+# already been read all session long (cost paid) and the context is full, so pruning costs the most.
+# At the start the context is empty: you prune before paying.
 #
-# Perche' in CARATTERI e non in righe: il costo in token segue i caratteri. Un file di 250 righe
-# da 170 c l'una pesa come uno di 700 righe corte e sfugge a una soglia in righe.
+# Why CHARACTERS and not lines: the token cost follows characters. A file of 250 lines of 170 chars
+# weighs as much as one of 700 short lines, and slips past a limit counted in lines.
 #
-# Senza pmap/ ma con PROJECT_MAP.md/PROJECT_STATUS.md (layout pre-pmap) avvisa PMAP VECCHIO -> migrazione.
+# No pmap/ but PROJECT_MAP.md/PROJECT_STATUS.md present (pre-pmap layout) -> PMAP LEGACY -> migration.
 #
-# PMAP INDICE (solo all'avvio): file di map/ senza riga nel routing di INDEX.md. Un topic che
-# l'indice non cita non verra' mai aperto: e' scritto ma perso. Si corregge senza chiedere.
+# PMAP UNINDEXED (start only): files in map/ with no row in the INDEX.md routing. A topic the index
+# does not mention will never be opened: written, but lost. Fixed without asking.
 #
-# PMAP COPERTURA (alla scrittura): misurato su 14 progetti, in Progressive la mappa cresceva quasi
-# solo in lessons e quick-lookup, mentre architettura, entry point e modelli restavano parziali
-# per settimane. La regola "fai Grow" in prosa non scattava. Qui scatta da sola nel momento giusto:
-# quando a fine task si sta scrivendo il taccuino, il codice letto e' ancora in contesto e
-# riversarlo nel topic di competenza costa quasi zero. Al massimo un avviso ogni $CoverageCooldownMin.
+# PMAP COVERAGE (on write): measured on 14 projects, in Progressive mode the map grew almost only in
+# lessons and quick-lookup, while architecture, entry points and models stayed partial for weeks.
+# The "do Grow" rule in prose did not fire. Here it fires by itself at the right moment: when the
+# notebook is being written at the end of a task, the code just read is still in context and moving
+# it into its own topic costs almost nothing. At most one warning every $CoverageCooldownMin.
 #
-# Questo file e' IDENTICO in project-mapper e unity-project-mapper: il nome della skill da citare
-# negli avvisi si ricava dalla cartella in cui lo script e' installato, non e' scritto a mano.
+# This file is IDENTICAL in project-mapper and unity-project-mapper: the skill name quoted in the
+# warnings comes from the folder the script is installed in, it is not written by hand.
 #
-# PMAP GONFIO NON autorizza l'housekeeping: la skill deve CHIEDERE all'utente se farlo ora o
-# rimandare e procedere col task (refactor aperto, hotfix, pmap con modifiche non committate).
-# PMAP SFORATO invece si sistema subito senza chiedere: riguarda solo il file appena scritto.
+# PMAP BLOATED does NOT authorize housekeeping: the skill must ASK the user whether to do it now or
+# postpone it and go on with the task (open refactor, hotfix, pmap with uncommitted changes).
+# PMAP OVERSIZE instead is fixed right away without asking: it only concerns the file just written.
 #
-# Uso in .claude/settings.local.json del PROGETTO:
+# Map language: the checks read file names, coverage markers and dates, never headings or prose, so
+# they work the same on maps written in any language.
+#
+# Use in the PROJECT's .claude/settings.local.json:
 #   "SessionStart": [{ "hooks": [{ "type": "command",
 #     "command": "powershell -NoProfile -ExecutionPolicy Bypass -File \"<PATH>/housekeeping-check.ps1\"" }]}]
-#   PostToolUse: stesso comando + -TouchedFile (blocco completo in pmap-guard-hook.json).
-# Installazione, consenso e portabilita' -> references/hook-setup.md.
+#   PostToolUse: same command + -TouchedFile (full block in pmap-guard-hook.json).
+# Installation, consent and portability -> references/hook-setup.md.
 #
-# Gira con Windows PowerShell 5.1. Su macOS/Linux, e ovunque ci sia bash, c'e' il gemello
-# housekeeping-check.sh: stesse soglie e stessi avvisi. Se cambi una soglia o un testo qui,
-# cambialo anche li'.
+# Runs on Windows PowerShell 5.1. On macOS/Linux, and wherever bash is available, use the twin
+# housekeeping-check.sh: same limits, same warnings. If you change a limit or a text here, change
+# it there too.
 #
-# -DraftsDir (OPT-IN, vuoto = spento): cartella del progetto con bozze da inviare (richieste al
-# team, mail, ticket). Se indicata, all'avvio segnala BOZZE FERME per i file piu' vecchi di
-# -DraftsMaxHours. Esempio: ... -File "<PATH>/housekeeping-check.ps1" -DraftsDir "bozze"
+# -DraftsDir (OPT-IN, empty = off): project folder holding drafts to be sent (requests to the team,
+# mail, tickets). When set, at start it reports STALE DRAFTS for files older than -DraftsMaxHours.
+# Example: ... -File "<PATH>/housekeeping-check.ps1" -DraftsDir "drafts"
 
 param(
     [string]$DraftsDir = '',
@@ -57,45 +61,45 @@ param(
 
 $ErrorActionPreference = 'SilentlyContinue'
 
-# MODIFICABILE: soglie in caratteri (~4 c = 1 token). Fanno fede queste: i numeri citati nelle
-# SKILL.md e nei protocolli sono un promemoria e vanno riallineati se cambi qualcosa qui.
-$IndexMaxChars     = 4000    # INDEX.md: letto ogni sessione -> il piu' stretto
-$StatusMaxChars    = 3000    # STATUS.md: solo task corrente
-$TopicMaxChars     = 6000    # ogni map/*.md: oltre -> spezza il topic in sotto-topic
-$ChangelogMaxChars = 20000   # CHANGELOG.md: finestra live, poi archivio
-$LongLineChars     = 300     # riga oltre questo = paragrafo -> riscrivi come `file:riga` + sintesi
+# EDITABLE: limits in characters (~4 chars = 1 token). These are the authoritative values: the
+# numbers quoted in SKILL.md and in the protocols are reminders, realign them if you change any.
+$IndexMaxChars     = 4000    # INDEX.md: read every session -> the tightest
+$StatusMaxChars    = 3000    # STATUS.md: current task only
+$TopicMaxChars     = 6000    # each map/*.md: beyond -> split the topic into sub-topics
+$ChangelogMaxChars = 20000   # CHANGELOG.md: live window, then archive
+$LongLineChars     = 300     # a line longer than this = paragraph -> rewrite as `file:line` + summary
 
-# MODIFICABILE: avviso di copertura.
-$CoverageCooldownMin = 30    # minuti minimi tra due PMAP COPERTURA nella stessa sessione
-$CoverageMaxListed   = 6     # topic elencati al massimo (i primi: mai esplorati, poi i piu' vecchi)
-# Topic che crescono per accumulo: restano "parziale" per natura, non contano come incompleti...
+# EDITABLE: coverage warning.
+$CoverageCooldownMin = 30    # minimum minutes between two PMAP COVERAGE in the same session
+$CoverageMaxListed   = 6     # most topics listed (first the never explored, then the oldest)
+# Topics that grow by accumulation: "partial" by nature, they do not count as incomplete...
 $AccumulationTopics  = '(?i)lesson|lookup|not[ -]touch|gotcha'
-# ...e scriverci e' il segnale di fine task che fa partire il controllo (insieme a STATUS e CHANGELOG).
-$EndOfTaskFiles      = '(?i)^(STATUS\.md|CHANGELOG\.md|map/.*(lesson|lookup).*)$'
+# ...and writing to them is the end-of-task signal that starts the check (with STATUS and CHANGELOG).
+$EndOfTaskFiles = '(?i)^(STATUS\.md|CHANGELOG\.md|map/.*(lesson|lookup).*)$'
 
 $root = if ($env:CLAUDE_PROJECT_DIR) { $env:CLAUDE_PROJECT_DIR } else { (Get-Location).Path }
 
-# Skill da citare negli avvisi = cartella che contiene assets/ (project-mapper o unity-project-mapper).
+# Skill to quote in the warnings = folder holding assets/ (project-mapper or unity-project-mapper).
 $skillDir = Split-Path $PSScriptRoot -Parent
 $skill = Split-Path $skillDir -Leaf
 if ($skill -notlike '*project-mapper') { $skill = 'project-mapper' }
 
-# Puntatore alla reference da aprire: percorso assoluto se lo script gira dalla cartella della skill
-# (cosi' si apre solo quel file, senza caricare SKILL.md), altrimenti nome skill + percorso relativo.
+# Pointer to the reference to open: absolute path if the script runs from the skill folder (so only
+# that file gets opened, without loading SKILL.md), otherwise skill name + relative path.
 function Get-RefPointer([string]$File) {
     $f = Join-Path (Join-Path $skillDir 'references') $File
     if (Test-Path $f) { return $f.Replace('\', '/') }
     return $skill + ', references/' + $File
 }
 
-# pmap sta in pmap/, in .claude/pmap o in .opencode/pmap (variante OpenCode) a seconda di come
-# e' stato installato: si trova da solo.
-# Se esistono entrambe vince quella con l'INDEX.md piu' recente, come fa la skill.
+# pmap lives in pmap/, .claude/pmap or .opencode/pmap (OpenCode variant) depending on how it was
+# installed: it is found automatically.
+# If more than one exists, the one with the most recent INDEX.md wins, as the skill does.
 $candidates = @("$root/.claude/pmap", "$root/.opencode/pmap", "$root/pmap") | Where-Object { Test-Path $_ }
 $pmap = $candidates | Sort-Object { $i = Get-Item (Join-Path $_ 'INDEX.md'); if ($i) { $i.LastWriteTime } else { [datetime]::MinValue } } -Descending | Select-Object -First 1
 
-# Tetto in caratteri di un file pmap (nome relativo a pmap/, slash '/'). $null = nessun tetto
-# (archivi, decisions/): non si leggono mai interi.
+# Character limit of a pmap file (name relative to pmap/, '/' slashes). $null = no limit
+# (archives, decisions/): those are never read whole.
 function Get-PmapLimit([string]$Name) {
     switch -Wildcard ($Name) {
         'INDEX.md'     { return $IndexMaxChars }
@@ -106,8 +110,8 @@ function Get-PmapLimit([string]$Name) {
     return $null
 }
 
-# Misura un file pmap. Over = testo "nome(size>tetto)" o $null; LongLines = numero di righe-paragrafo.
-# Ritorna $null se il file non ha tetto o non esiste.
+# Measures a pmap file. Over = text "name(size>limit)" or $null; LongLines = number of paragraph lines.
+# Returns $null if the file has no limit or does not exist.
 function Measure-PmapFile([string]$Name) {
     $limit = Get-PmapLimit $Name
     $f = Join-Path $pmap $Name
@@ -115,16 +119,16 @@ function Measure-PmapFile([string]$Name) {
     $text = Get-Content $f -Raw -Encoding UTF8
     $size = $text.Length
     $over = if ($size -gt $limit) { '{0}({1}c>{2})' -f $Name, $size, $limit } else { $null }
-    # Il CHANGELOG e' append-only e mai letto intero: la sua forma la governa il template.
+    # The CHANGELOG is append-only and never read whole: its shape is ruled by the template.
     $long = if ($Name -eq 'CHANGELOG.md') { 0 } else { @($text -split "`n" | Where-Object { $_.Length -gt $LongLineChars }).Count }
     return [pscustomobject]@{ Over = $over; LongLines = $long }
 }
 
-# Inietta testo in contesto via additionalContext. ConvertTo-Json fa l'escaping da solo - mai
-# comporre il JSON a mano concatenando stringhe.
-# Il JSON esce come byte UTF-8 scritti direttamente su stdout: passando da Write-Output userebbe la
-# codepage della console, e una lettera accentata (nel nome di un topic, o nella cartella utente
-# del puntatore alla reference) arriverebbe corrotta a chi legge.
+# Injects text into the context through additionalContext. ConvertTo-Json does the escaping: never
+# build the JSON by hand by joining strings.
+# The JSON goes out as UTF-8 bytes written straight to stdout: through Write-Output it would use the
+# console codepage, and an accented letter (in a topic name, or in the user folder of the reference
+# pointer) would reach the reader corrupted.
 function Write-HookContext([string]$EventName, [string]$Text) {
     $payload = @{ hookSpecificOutput = @{ hookEventName = $EventName; additionalContext = $Text } }
     $json = $payload | ConvertTo-Json -Compress -Depth 4
@@ -134,11 +138,11 @@ function Write-HookContext([string]$EventName, [string]$Text) {
     $stdout.Flush()
 }
 
-# Topic strutturali che INDEX segna non esplorati o parziali, come testo ASCII pronto per l'avviso:
-# "map/5-domain-models.md (non esplorato)". Prima i mai esplorati, poi i parziali dal piu' vecchio.
+# Structural topics that INDEX marks as unexplored or partial, as ASCII text ready for the warning:
+# "map/5-domain-models.md (unexplored)". Never explored first, then partial ones from the oldest.
 function Get-IncompleteTopics {
-    $white  = [string][char]0x2B1C                 # quadrato bianco = non esplorato
-    $yellow = [char]::ConvertFromUtf32(0x1F7E1)    # cerchio giallo  = parziale
+    $white  = [string][char]0x2B1C                 # white square  = unexplored
+    $yellow = [char]::ConvertFromUtf32(0x1F7E1)    # yellow circle = partial
     $found = foreach ($row in (Get-Content (Join-Path $pmap 'INDEX.md') -Encoding UTF8)) {
         if (-not $row.TrimStart().StartsWith('|') -or $row -match $AccumulationTopics) { continue }
         $cells = $row.Trim().Trim('|').Split('|')
@@ -147,30 +151,30 @@ function Get-IncompleteTopics {
         $rank = if ($cov.Contains($white)) { 0 } elseif ($cov.Contains($yellow)) { 1 } else { continue }
         $date = if ($cov -match '\d{4}-\d{2}-\d{2}') { $Matches[0] } else { '' }
         $file = $cells[$cells.Count - 2].Trim().Trim('`')
-        $state = if ($rank -eq 0) { 'non esplorato' } elseif ($date) { 'parziale ' + $date } else { 'parziale, senza data' }
+        $state = if ($rank -eq 0) { 'unexplored' } elseif ($date) { 'partial ' + $date } else { 'partial, no date' }
         [pscustomobject]@{ Rank = $rank; Date = $date; Text = ('{0} ({1})' -f $file, $state) }
     }
     return @($found | Sort-Object Rank, Date | ForEach-Object { $_.Text })
 }
 
-# Avviso PMAP COPERTURA, o $null se non serve: nessun topic incompleto, oppure gia' dato da poco in
-# questa sessione (file-segnale nella cartella temporanea, uno per sessione).
+# PMAP COVERAGE warning, or $null when not needed: no incomplete topic, or already given recently in
+# this session (flag file in the temp folder, one per session).
 function Get-CoverageNudge([string]$SessionId) {
     $topics = Get-IncompleteTopics
     if ($topics.Count -eq 0) { return $null }
     if (-not $SessionId) { $SessionId = Get-Date -Format 'yyyyMMdd' }
-    $flag = Join-Path ([System.IO.Path]::GetTempPath()) ('pmap-copertura-' + ($SessionId -replace '[^\w-]', '') + '.flag')
+    $flag = Join-Path ([System.IO.Path]::GetTempPath()) ('pmap-coverage-' + ($SessionId -replace '[^\w-]', '') + '.flag')
     $last = Get-Item $flag
     if ($last -and $last.LastWriteTime -gt (Get-Date).AddMinutes(-$CoverageCooldownMin)) { return $null }
     Set-Content -Path $flag -Value '' -Encoding ASCII
     $list = ($topics | Select-Object -First $CoverageMaxListed) -join ', '
-    if ($topics.Count -gt $CoverageMaxListed) { $list += (' +{0} altri' -f ($topics.Count - $CoverageMaxListed)) }
-    return 'PMAP COPERTURA: topic strutturali incompleti: ' + $list + ' -> se in questo task hai letto o modificato codice di uno di questi, scrivi ORA nel suo file cio'' che hai gia'' in contesto (file:riga + una riga) invece che in lessons/quick-lookup, poi aggiorna marcatore e data in INDEX.md. Senza chiedere. Nessuno toccato: ignora, non esplorare apposta. Se stai chiudendo la sessione (handoff, contesto in esaurimento): non scrivere nei topic, annota quelli toccati in STATUS.archive.md sez. Grow. Come: ' + (Get-RefPointer 'grow.md')
+    if ($topics.Count -gt $CoverageMaxListed) { $list += (' +{0} more' -f ($topics.Count - $CoverageMaxListed)) }
+    return 'PMAP COVERAGE: incomplete structural topics: ' + $list + ' -> if in this task you read or changed code belonging to one of them, write what you already have in context into its file NOW (file:line + one line) instead of into lessons/quick-lookup, then update marker and date in INDEX.md. Without asking. None touched: ignore, do not explore on purpose. If you are closing the session (handoff, context running out): do not write into the topics, note the touched ones in STATUS.archive.md, Grow section. How: ' + (Get-RefPointer 'grow.md')
 }
 
 if ($TouchedFile) {
     if (-not $pmap) { exit 0 }
-    # stdin letto come UTF-8 esplicito: la codepage della console romperebbe i percorsi accentati.
+    # stdin read as explicit UTF-8: the console codepage would break accented paths.
     $reader = New-Object System.IO.StreamReader([Console]::OpenStandardInput(), (New-Object System.Text.UTF8Encoding($false)))
     $hookInput = $reader.ReadToEnd() | ConvertFrom-Json
     $path = $hookInput.tool_input.file_path
@@ -185,9 +189,9 @@ if ($TouchedFile) {
     $m = Measure-PmapFile $name
     if ($m -and ($m.Over -or $m.LongLines -gt 0)) {
         $parts = @()
-        if ($m.Over)              { $parts += 'oltre soglia ' + $m.Over }
-        if ($m.LongLines -gt 0)   { $parts += ('{0}: {1} righe-paragrafo >{2}c' -f $name, $m.LongLines, $LongLineChars) }
-        $notes += 'PMAP SFORATO: ' + ($parts -join ' ; ') + ' -> finite le modifiche a questo file, riportalo sotto soglia ORA, senza chiedere e senza toccare altri file gonfi. Niente si perde: si sposta. Come (solo la sezione "Alla scrittura" e quella del file): ' + (Get-RefPointer 'housekeeping-protocol.md')
+        if ($m.Over)              { $parts += 'over the limit ' + $m.Over }
+        if ($m.LongLines -gt 0)   { $parts += ('{0}: {1} paragraph lines >{2}c' -f $name, $m.LongLines, $LongLineChars) }
+        $notes += 'PMAP OVERSIZE: ' + ($parts -join ' ; ') + ' -> once your edits to this file are done, bring it back under the limit NOW, without asking and without touching other bloated files. Nothing gets lost: it is moved. How (only the "On write" section and the one for that file): ' + (Get-RefPointer 'housekeeping-protocol.md')
     }
     if ($name -match $EndOfTaskFiles) {
         $nudge = Get-CoverageNudge $hookInput.session_id
@@ -212,29 +216,29 @@ if ($pmap) {
         if ($m.LongLines -gt 0) { $longLines += ('{0}({1})' -f $name, $m.LongLines) }
     }
 
-    # Layout vecchio: monolite MAP.md o split STATUS-NOW/REF -> da migrare al layout modulare.
+    # Old layout: monolithic MAP.md or STATUS-NOW/REF split -> to migrate to the modular layout.
     $legacy = @('MAP.md', 'STATUS-NOW.md', 'STATUS-REF.md') | Where-Object { Test-Path (Join-Path $pmap $_) }
 
     if ($over -or $longLines -or $legacy) {
         $parts = @()
-        if ($over)      { $parts += 'oltre soglia: ' + ($over -join ' ') }
-        if ($longLines) { $parts += ('righe-paragrafo >{0}c: ' -f $LongLineChars) + ($longLines -join ' ') }
-        if ($legacy)    { $parts += 'layout vecchio da spezzare: ' + ($legacy -join ' ') + ' (topic -> map/N-topic.md; STATUS -> solo task corrente + STATUS.archive.md)' }
-        $warn += 'PMAP GONFIO: ' + ($parts -join ' ; ') + ' -> PRIMA di eseguire l''istruzione dell''utente: esponi i punti sopra e CHIEDI se fare HOUSEKEEPING ora (' + (Get-RefPointer 'housekeeping-protocol.md') + ') oppure rimandare e procedere col task. Non decidere da solo, non partire in silenzio. Se rimanda: non riproporlo a ogni turno.'
+        if ($over)      { $parts += 'over the limit: ' + ($over -join ' ') }
+        if ($longLines) { $parts += ('paragraph lines >{0}c: ' -f $LongLineChars) + ($longLines -join ' ') }
+        if ($legacy)    { $parts += 'old layout to split: ' + ($legacy -join ' ') + ' (topics -> map/N-topic.md; STATUS -> current task only + STATUS.archive.md)' }
+        $warn += 'PMAP BLOATED: ' + ($parts -join ' ; ') + ' -> BEFORE carrying out the user''s instruction: present the points above and ASK whether to do HOUSEKEEPING now (' + (Get-RefPointer 'housekeeping-protocol.md') + ') or postpone it and go on with the task. Do not decide on your own, do not start silently. If postponed: do not bring it up again every turn.'
     }
 
-    # File di map/ che il routing non cita: chi legge INDEX non sapra' mai di doverlo aprire.
+    # Files in map/ the routing does not mention: whoever reads INDEX will never know to open them.
     $indexText = Get-Content (Join-Path $pmap 'INDEX.md') -Raw -Encoding UTF8
     if ($indexText) {
         $orphans = @($names | Where-Object { $_ -like 'map/*' -and $indexText.IndexOf($_, [System.StringComparison]::OrdinalIgnoreCase) -lt 0 })
         if ($orphans) {
-            $warn += 'PMAP INDICE: senza riga nel routing di INDEX.md: ' + ($orphans -join ' ') + ' -> aggiungi la riga (topic, file, copertura con la data) alla prima scrittura in pmap/, senza chiedere. Non e'' housekeeping.'
+            $warn += 'PMAP UNINDEXED: no row in the INDEX.md routing for: ' + ($orphans -join ' ') + ' -> add the row (topic, file, coverage with the date) at the first write in pmap/, without asking. This is not housekeeping.'
         }
     }
 }
 else {
-    # Nessun pmap/ ma mappa della versione pre-pmap (PROJECT_MAP.md monolite, o + PROJECT_STATUS.md):
-    # senza questo avviso la migrazione partirebbe solo se l'utente se ne ricorda.
+    # No pmap/ but a map from the pre-pmap version (monolithic PROJECT_MAP.md, or + PROJECT_STATUS.md):
+    # without this warning the migration would start only if the user remembered it.
     $legacyFiles = foreach ($dir in @($root, "$root/.claude", "$root/.opencode")) {
         foreach ($name in @('PROJECT_MAP.md', 'PROJECT_STATUS.md')) {
             $f = Join-Path $dir $name
@@ -242,23 +246,24 @@ else {
         }
     }
     if ($legacyFiles) {
-        $warn += 'PMAP VECCHIO: ' + (@($legacyFiles) -join ' ') + ' senza pmap/ -> PRIMA di eseguire l''istruzione dell''utente: CHIEDI se migrare ora al layout pmap/ (skill ' + $skill + '-setup, references/reconfigure-protocol.md sez. Migrazione + F) oppure rimandare e procedere col task. Non decidere da solo. Se rimanda: non riproporlo a ogni turno.'
+        $warn += 'PMAP LEGACY: ' + (@($legacyFiles) -join ' ') + ' without pmap/ -> BEFORE carrying out the user''s instruction: ASK whether to migrate to the pmap/ layout now (skill ' + $skill + '-setup, references/reconfigure-protocol.md, Migration section + F) or postpone it and go on with the task. Do not decide on your own. If postponed: do not bring it up again every turn.'
     }
 }
 
-# I file-segnale di PMAP COPERTURA delle sessioni finite non servono piu'.
-Get-ChildItem ([System.IO.Path]::GetTempPath()) -Filter 'pmap-copertura-*.flag' -File |
+# The PMAP COVERAGE flag files of finished sessions are no longer needed (pmap-copertura-* = files
+# left by the earlier Italian version).
+Get-ChildItem ([System.IO.Path]::GetTempPath()) -Filter 'pmap-co*.flag' -File |
     Where-Object { $_.LastWriteTime -lt (Get-Date).AddDays(-2) } | Remove-Item -Force
 
-# OPT-IN (-DraftsDir): una bozza mai inviata non e' lavoro in corso, e' lavoro perso: o parte o si
-# butta. Senza -DraftsDir il controllo non esiste (Join-Path con '' darebbe la root del progetto).
+# OPT-IN (-DraftsDir): a draft never sent is not work in progress, it is lost work: send it or drop
+# it. Without -DraftsDir the check does not exist (Join-Path with '' would give the project root).
 if ($DraftsDir) {
     $drafts = Join-Path $root $DraftsDir
     if (Test-Path $drafts -PathType Container) {
         $limit = (Get-Date).AddHours(-$DraftsMaxHours)
         $old = Get-ChildItem $drafts -Recurse -File | Where-Object { $_.LastWriteTime -lt $limit } | Sort-Object Name
         if ($old) {
-            $warn += ('BOZZE FERME da oltre {0}h in {1}/: {2} -> inviare o buttare' -f $DraftsMaxHours, $DraftsDir, (($old | Select-Object -First 5 | ForEach-Object { $_.Name }) -join ', '))
+            $warn += ('STALE DRAFTS for over {0}h in {1}/: {2} -> send or drop' -f $DraftsMaxHours, $DraftsDir, (($old | Select-Object -First 5 | ForEach-Object { $_.Name }) -join ', '))
         }
     }
 }

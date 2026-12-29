@@ -1,47 +1,47 @@
-# Workflow rules — progetto Unity
+# Workflow rules — Unity project
 
-> Regole di **come lavorare** (non di cosa documentare). Vanno nel `CLAUDE.md` del progetto target, NON nella skill.
-> Copia il blocco sotto nel tuo `CLAUDE.md`, o chiedi a `unity-project-mapper-setup` di appenderlo (lo fa solo su richiesta). Se il `CLAUDE.md` ha già regole equivalenti, non duplicarle: tieni solo le sezioni che mancano.
-> Due hanno un gemello deterministico negli hook (`preflight-play.ps1`, `housekeeping-check.ps1`): il preflight prima del Play e, solo se attivato con `-DraftsDir`, le bozze ferme da 48 h. Per le altre la prosa è tutto ciò che c'è; dove l'hook esiste, serve a far **leggere** l'avviso, non a sostituirlo.
+> Rules on **how to work** (not on what to document). They go in the `CLAUDE.md` of the target project, NOT in the skill.
+> Copy the block below into your `CLAUDE.md`, or ask `unity-project-mapper-setup` to append it (it does so only on request), translated if that file is in another language. If the `CLAUDE.md` already has equivalent rules, do not duplicate them: keep only the sections that are missing.
+> Two have a deterministic twin in the hooks (`preflight-play.ps1`, `housekeeping-check.ps1`): the preflight before Play and, only if enabled with `-DraftsDir`, the drafts stale for 48 h. For the others the prose is all there is; where the hook exists, it is there to get the warning **read**, not to replace it.
 
 ---
 
-## Preflight prima di ogni Play
+## Preflight before every Play
 
-Tre verifiche prima di dare per buono un risultato:
+Three checks before accepting a result:
 
-- **Progetto giusto** — l'istanza Unity aperta è quella della copia modificata. Fonte: ultima riga `WorkingDir:` di `Editor.log`, **letta dalla coda** (le prime occorrenze sono sessioni vecchie e danno la risposta opposta).
-- **Compilazione finita** — nessun `.cs` più recente di `Library/ScriptAssemblies/Assembly-CSharp.dll`.
-- **Scena giusta** — `Library/LastSceneManagerSetup.txt`.
+- **Right project** — the open Unity instance is the one of the copy you changed. Source: last `WorkingDir:` line of `Editor.log`, **read from the tail** (the first occurrences are old sessions and give the opposite answer).
+- **Compilation finished** — no `.cs` newer than `Library/ScriptAssemblies/Assembly-CSharp.dll`.
+- **Right scene** — `Library/LastSceneManagerSetup.txt`.
 
-Se uno dei tre non torna, il comportamento osservato **non è** una prova sul codice: si sistema l'ambiente, non il codice.
+If one of the three does not add up, the behaviour you saw is **not** evidence about the code: fix the environment, not the code.
 
-## Dump prima di toccare
+## Dump before touching
 
-Difetto visibile solo a runtime → il **primo** intervento è una fotografia dello stato (campi, layer, gerarchia, valori effettivi), a **zero modifiche**. Nessun parametro si cambia al primo giro.
+Defect visible only at runtime → the **first** move is a snapshot of the state (fields, layers, hierarchy, actual values), with **zero changes**. No parameter is changed on the first round.
 
-Toccare prima di osservare trasforma una diagnosi in una serie di tentativi, e ogni tentativo costa un giro di Play.
+Touching before observing turns a diagnosis into a series of attempts, and every attempt costs a round of Play.
 
-## Fonti
+## Sources
 
-- **Log**: `Editor.log`, filtrato per il prefisso di log del progetto e per la coda del file. La console MCP è **conferma, non prova**: quando è cieca restituisce vuoto, che non significa «nessun errore».
-- **CHANGELOG**: mai `Read`, solo `Grep` sulla sigla della voce.
-- **Mappa**: `pmap/INDEX.md` per orientarsi, non la cartella intera. Sui file già mappati, letture mirate con `offset`/`limit`, una volta sola.
+- **Logs**: `Editor.log`, filtered by the project's log prefix and read from the tail of the file. The MCP console is **confirmation, not proof**: when it is blind it returns nothing, which does not mean "no errors".
+- **CHANGELOG**: never `Read`, only `Grep` for the entry id.
+- **Map**: `pmap/INDEX.md` to get oriented, not the whole folder. On files already mapped, targeted reads with `offset`/`limit`, once only.
 
-## Documentazione interna prima delle persone
+## Internal documentation before people
 
-Prima di redigere una richiesta al team: ricerca testuale nella documentazione di progetto — se risponde, si chiude lì. Bozza non inviata entro 48 h → si rivaluta o si butta.
+Before drafting a request to the team: text search in the project documentation — if it answers, it ends there. Draft not sent within 48 h → reconsider it or throw it away.
 
-## Gate anti-correzione
+## Anti-correction gate
 
-Prima di **costruire** qualcosa non presente in una spec o in una richiesta esplicita (scene, script, prefab, bootstrapper, sistemi): fermati, descrivi cosa creeresti e perché, conferma. Spec ambigua → chiedi quale interpretazione vale, non sceglierne una e procedere. Eccezione: micro-modifiche ovvie e reversibili dentro un task già concordato.
+Before **building** something that is not in a spec or an explicit request (scenes, scripts, prefabs, bootstrappers, systems): stop, describe what you would create and why, confirm. Ambiguous spec → ask which reading holds, do not pick one and go on. Exception: obvious, reversible micro-changes inside a task already agreed.
 
-Principio: **spec-grounded defaults** — il default è ciò che la documentazione dice, non ciò che sembra comodo.
+Principle: **spec-grounded defaults** — the default is what the documentation says, not what looks convenient.
 
 ## Stop-to-test
 
-Quando un pezzo di lavoro diventa **testabile dall'utente**, fermati e faglielo provare, dicendo cosa testare e come (passi, scena, input attesi). Il feedback precoce costa meno della correzione di rotta tardiva.
+When a piece of work becomes **testable by the user**, stop and let them try it, saying what to test and how (steps, scene, expected inputs). Early feedback costs less than a late change of course.
 
 ---
 
-*Separate dal mapping di proposito: l'architettura (mappa) è stabile, il workflow è trasversale a ogni task.*
+*Kept apart from the mapping on purpose: the architecture (map) is stable, the workflow cuts across every task.*

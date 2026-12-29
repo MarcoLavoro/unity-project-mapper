@@ -1,84 +1,84 @@
-# MCP Extraction — leggere il progetto dall'editor invece che dai file
+# MCP Extraction — reading the project from the editor instead of from the files
 
-Si apre quando in INDEX c'è `MCP: on` (domanda «MCP» del setup) **e l'Unity Editor è aperto** con un server MCP collegato. In quel caso preferisci i tool MCP al parsing dei file `.unity`/`.prefab`/`.asset`: l'Editor risolve già le reference, quindi niente catena `fileID→nome→guid→asset`, niente errori di parsing, niente guid grezzi in contesto.
+Opened when INDEX says `MCP: on` ("MCP" question of the setup) **and the Unity Editor is open** with an MCP server connected. In that case prefer the MCP tools to parsing the `.unity`/`.prefab`/`.asset` files: the Editor has already resolved the references, so no `fileID→name→guid→asset` chain, no parsing errors, no raw guids in context.
 
-MCP è un acceleratore, non un requisito: senza server, o a editor chiuso, tutto il mapping si fa a file (`references/discovery-protocol.md`; per le scene il Ramo B della fase 2.5).
+MCP is an accelerator, not a requirement: without a server, or with the editor closed, the whole mapping is done from files (`references/discovery-protocol.md`; for scenes, Branch B of phase 2.5).
 
-## Quale server MCP
+## Which Unity MCP server
 
-I nomi di tool di questo file (`Unity_ManageEditor`, `Unity_ManageScene`, …) sono quelli del server che i template di questo sistema registrano come **`unity-mcp`**: il server MCP in-Editor del package `com.unity.ai.assistant`. In Claude Code il nome completo di un tool è `mcp__<nome server>__<tool>`, quindi `mcp__unity-mcp__Unity_ManageEditor`. Da quel nome dipendono tre cose: le chiamate, l'allowlist dei permessi nei settings e il `matcher` dell'hook `assets/preflight-play.ps1`.
+The tool names in this file (`Unity_ManageEditor`, `Unity_ManageScene`, …) are those of the server that the templates of this system register as **`unity-mcp`**: the in-Editor MCP server of the `com.unity.ai.assistant` package. In Claude Code the full name of a tool is `mcp__<server name>__<tool>`, hence `mcp__unity-mcp__Unity_ManageEditor`. Three things depend on that name: the calls, the permission allowlist in the settings and the `matcher` of the `assets/preflight-play.ps1` hook.
 
-- **Quel server è deprecato.** Unity ha deprecato il server MCP in-Editor di `com.unity.ai.assistant` a favore del **Unity CLI**, che ha una sua modalità MCP (`unity pipeline install`, poi `unity mcp configure claude`) e comandi diretti (`unity command`, `unity eval`). Per pilotare un editor in esecuzione il CLI chiede Unity 6.0 LTS o successivo. Migrare è una decisione dell'utente, da prendere a task chiuso (`assets/runcommand-template.md`, divieto 5).
-- **I nomi dei tool del server CLI non sono documentati** — da verificare (dic 2026). Non dare per scontato che siano gli stessi: guarda l'elenco dei tool della sessione e mappali per funzione (stato dell'editor · gerarchia di scena · componenti di un oggetto · build settings · esecuzione di codice). Se i nomi cambiano, vanno aggiornati anche l'allowlist e il matcher dell'hook.
-- **Altri server Unity MCP** (di terze parti) hanno nomi e parametri propri: stessa regola, si mappa per funzione leggendo le descrizioni dei tool.
-- **Nessun tool Unity nella sessione** → MCP non disponibile: parsing a file. Non proporre installazioni a metà task; la scelta `MCP: on/off` resta dell'utente (`unity-project-mapper-setup`, riconfigurazione §D).
+- **That server is deprecated.** Unity has deprecated the in-Editor MCP server of `com.unity.ai.assistant` in favour of the **Unity CLI**, which has its own MCP mode (`unity pipeline install`, then `unity mcp configure claude`) and direct commands (`unity command`, `unity eval`). To drive a running editor the CLI requires Unity 6.0 LTS or later. Migrating is the user's decision, to be taken once the task is closed (`assets/runcommand-template.md`, prohibition 5).
+- **The tool names of the CLI server are not documented** — to be verified (Dec 2026). Do not assume they are the same: look at the session's tool list and map them by function (editor state · scene hierarchy · components of an object · build settings · code execution). If the names change, the allowlist and the hook matcher must be updated too.
+- **Other Unity MCP servers** (third-party) have their own names and parameters: same rule, map by function reading the tool descriptions.
+- **No Unity tool in the session** → MCP not available: parse the files. Do not propose installations halfway through a task; the `MCP: on/off` choice stays with the user (`unity-project-mapper-setup`, reconfiguration §D).
 
-## Pre-check: MCP è davvero disponibile?
+## Pre-check: is MCP really available?
 
 ```
 Unity_ManageEditor (Action: GetState)
 ```
-- `success: true` + `IsPlaying`/`ApplicationPath` presenti → MCP attivo, procedi.
-- Errore / nessuna risposta → MCP NON disponibile. Fallback al parsing a file. Non bloccare.
+- `success: true` + `IsPlaying`/`ApplicationPath` present → MCP active, go on.
+- Error / no answer → MCP NOT available. Fall back to parsing the files. Do not stop.
 
-Nota: se `IsCompiling: true` o `IsUpdating: true`, aspetta o riprova — i dati possono essere incoerenti durante la compilazione.
+Note: if `IsCompiling: true` or `IsUpdating: true`, wait or retry — data can be inconsistent during compilation.
 
-## Mappatura tool MCP → fasi discovery
+## MCP tools → discovery phases
 
-| Serve | Tool MCP | Note token |
+| You need | MCP tool | Token notes |
 |---|---|---|
-| Metadata + taxonomy asset (Phase 1–2) | `Unity_GetProjectData` con `maxOutputChars`, `maxAssetItems`, `maxTaxonomyDepth` | **Budget built-in**: tronca da solo ("Showing N of M"). Parti basso (es. `maxTaxonomyDepth:2`) e allarga solo se serve |
-| Render pipeline attiva (fase 1.2) | `Unity_RunCommand` che logga `GraphicsSettings.currentRenderPipeline` | `null` = Built-in. Dall'editor è la risposta certa; a file è un indizio |
-| Struttura scena (fase 2.5) | `Unity_ManageScene` (Action: `GetHierarchy`, `Depth: N`) | Nomi risolti, **zero guid**. Usa `Depth` basso (1–2) per orientarti, full solo su scena critica |
-| Scene attive nel build | `Unity_ManageScene` (Action: `GetBuildSettings`) | Sostituisce la lettura di `EditorBuildSettings.asset`. Con i Build Profile di Unity 6 la lista effettiva può essere quella del profilo attivo (fase 2.2) |
-| Cablaggi `[SerializeField]` (fase 2.5, wiring) | `Unity_ManageGameObject` (action: `get_components`, `include_non_public_serialized: true`) | **Il punto chiave**: ritorna i campi privati serializzati risolti. SOLO su oggetti critici |
-| Trovare oggetti per nome/tag | `Unity_ManageGameObject` (action: `find`) | Per individuare gli oggetti critici prima di estrarne i componenti |
-| Manager/Singleton, script | `Unity_Grep` / `Unity_FindInFile` | Equivalente MCP di grep nel codice |
+| Metadata + asset taxonomy (Phases 1–2) | `Unity_GetProjectData` with `maxOutputChars`, `maxAssetItems`, `maxTaxonomyDepth` | **Built-in budget**: it truncates by itself ("Showing N of M"). Start low (e.g. `maxTaxonomyDepth:2`) and widen only if needed |
+| Active render pipeline (phase 1.2) | `Unity_RunCommand` logging `GraphicsSettings.currentRenderPipeline` | `null` = Built-in. From the editor it is the certain answer; from files it is a clue |
+| Scene structure (phase 2.5) | `Unity_ManageScene` (Action: `GetHierarchy`, `Depth: N`) | Resolved names, **zero guids**. Use a low `Depth` (1–2) to get oriented, full only on a critical scene |
+| Scenes active in the build | `Unity_ManageScene` (Action: `GetBuildSettings`) | Replaces reading `EditorBuildSettings.asset`. With Unity 6 Build Profiles the effective list may be the active profile's (phase 2.2) |
+| `[SerializeField]` wiring (phase 2.5) | `Unity_ManageGameObject` (action: `get_components`, `include_non_public_serialized: true`) | **The key point**: it returns the private serialized fields already resolved. ONLY on critical objects |
+| Finding objects by name/tag | `Unity_ManageGameObject` (action: `find`) | To locate the critical objects before extracting their components |
+| Managers/Singletons, scripts | `Unity_Grep` / `Unity_FindInFile` | MCP equivalent of grep in the code |
 
-## Estrazione wiring — disciplina (CRITICO per il token)
+## Extracting the wiring — discipline (CRITICAL for tokens)
 
-`get_components` è **1 call per oggetto**. Senza disciplina = blowout.
+`get_components` is **1 call per object**. Without discipline = blowout.
 
-1. **Solo scene critiche**, decise con l'utente (non tutte). Per VR/UI: la/le scene con canvas WorldSpace, gaze, interactor.
-2. **Solo oggetti critici** dentro la scena: prima `GetHierarchy(Depth basso)` per vedere l'albero, poi `find`/`get_components` SOLO sui nodi che contano (UI root, manager, wiring hub). Mai dump di tutti i GameObject.
-3. **Cap la tabella** cablaggi: i campi che puntano a qualcosa di significativo (altri oggetti/asset), non ogni primitivo.
-4. **Marca incerti** con `[?]` se la reference non è chiara.
+1. **Critical scenes only**, decided with the user (not all of them). For VR/UI: the scene(s) with WorldSpace canvases, gaze, interactors.
+2. **Critical objects only** inside the scene: first `GetHierarchy(low Depth)` to see the tree, then `find`/`get_components` ONLY on the nodes that matter (UI root, managers, wiring hubs). Never a dump of all the GameObjects.
+3. **Cap the wiring table**: the fields pointing at something meaningful (other objects/assets), not every primitive.
+4. **Mark the uncertain ones** with `[?]` if the reference is not clear.
 
-## Opzione avanzata: digest calcolato in-editor
+## Advanced option: digest computed in the editor
 
-Per scene grandi, invece di N round-trip `get_components`, esegui UN comando che cammina la scena DENTRO Unity e ritorna un digest compatto già filtrato (compute-at-source, come fa `GetProjectData` per gli asset):
+For large scenes, instead of N `get_components` round-trips, run ONE command that walks the scene INSIDE Unity and returns a compact digest already filtered (compute-at-source, as `GetProjectData` does for assets):
 
 ```
-Unity_RunCommand  →  routine editor che emette solo:
-  "Oggetto → Componente → campo [SerializeField] → target risolto"
-  per i soli MonoBehaviour con reference cross-object.
+Unity_RunCommand  →  editor routine that emits only:
+  "Object → Component → [SerializeField] field → resolved target"
+  for the MonoBehaviours with cross-object references only.
 ```
 
-Vantaggio: 1 call, output distillato, niente streaming di JSON componenti grezzo. Usare quando la scena ha molti oggetti e il parsing per-oggetto costerebbe troppo. Il comando si scrive partendo da `assets/runcommand-template.md` (forma obbligatoria della classe e divieti già pagati): se non sai costruirlo in sicurezza, resta su `get_components` mirato.
+Advantage: 1 call, distilled output, no streaming of raw component JSON. Use it when the scene has many objects and per-object parsing would cost too much. Write the command starting from `assets/runcommand-template.md` (mandatory class form and prohibitions already paid for): if you cannot build it safely, stay on targeted `get_components`.
 
-## Snapshot → commit (la mappa è la cache)
+## Snapshot → commit (the map is the cache)
 
-Genera il wiring via MCP **una volta** (editor aperto), poi **scrivilo nel topic 2.5** (`map/2.5-scene-composition.md`, o il file della scena `map/2.5.N-<scena>.md`), in stile voce: una riga di tabella per cablaggio. Le sessioni future — anche a editor chiuso, anche in CI — leggono la mappa e non ri-estraggono nulla. Il costo MCP è one-time; la mappa committata lo ammortizza.
+Generate the wiring through MCP **once** (editor open), then **write it into topic 2.5** (`map/2.5-scene-composition.md`, or the scene's file `map/2.5.N-<scene>.md`), in entry style: one table row per connection. Future sessions — even with the editor closed, even in CI — read the map and extract nothing again. The MCP cost is one-time; the committed map pays it back.
 
-## Limite: `Unity_Grep` cerca solo sotto `Assets/`
+## Limit: `Unity_Grep` searches only under `Assets/`
 
-`Unity_Grep` / `Unity_FindInFile` NON vedono `Packages/`. Per i package **esterni** (upstream) va bene: non si mappano comunque.
+`Unity_Grep` / `Unity_FindInFile` do NOT see `Packages/`. For **external** (upstream) packages that is fine: they are not mapped anyway.
 
-**Eccezione condizionale** — solo se la fase 1.3.bis ha rilevato un **embedded local package** (cartella sotto `Packages/` con `package.json`, codice del progetto): quel codice va mappato ma MCP Grep non lo trova. In quel caso, e **solo** in quel caso, usa il grep/read del filesystem per cercare dentro `Packages/<nome-embedded>/`. Se non ci sono embedded package (caso normale), ignora `Packages/` del tutto.
+**Conditional exception** — only if phase 1.3.bis found an **embedded local package** (folder under `Packages/` with a `package.json`, project code): that code must be mapped but the MCP grep does not find it. In that case, and **only** in that case, use filesystem grep/read to search inside `Packages/<embedded-name>/`. If there are no embedded packages (the normal case), ignore `Packages/` altogether.
 
-## ⚠️ Secret nei valori serializzati — NON copiarli nella mappa
+## ⚠️ Secrets in serialized values — do NOT copy them into the map
 
-`get_components(include_non_public_serialized:true)` restituisce **anche i valori dei campi stringa**, che possono contenere segreti: URL con token (`...&token=...`), API key, endpoint privati, credenziali. Caso già visto: un campo URL serializzato che conteneva un link di download con il suo access token.
+`get_components(include_non_public_serialized:true)` returns **the values of string fields too**, which can hold secrets: URLs with a token (`...&token=...`), API keys, private endpoints, credentials. Already seen: a serialized URL field holding a download link with its access token.
 
-Regole per il topic 2.5:
-- Documenta i campi **reference** (campo → oggetto/asset target) e i primitivi strutturali (bool/enum/int che spiegano il comportamento).
-- **NON copiare** valori-stringa che possono essere secret/URL-con-token/key. Scrivi `[valore omesso: possibile secret]` o il nome del campo senza il valore.
-- La mappa è spesso **committata**: tutto ciò che ci scrivi finisce in git. Tratta i valori stringa come potenzialmente sensibili.
+Rules for topic 2.5:
+- Document the **reference** fields (field → target object/asset) and the structural primitives (bool/enum/int that explain the behaviour).
+- **Do NOT copy** string values that may be a secret/URL with a token/key. Write `[value omitted: possible secret]` or the field name without the value.
+- The map is often **committed**: everything you write there ends up in git. Treat string values as potentially sensitive.
 
-## Cosa NON fare
+## What NOT to do
 
-- ❌ Stampare ogni GameObject/guid di una scena. I guid non servono a Claude, i nomi sì.
-- ❌ `GetHierarchy(Depth: -1)` su una scena enorme per "vedere tutto".
-- ❌ `get_components` in loop su centinaia di oggetti.
-- ❌ Copiare valori-stringa sensibili (URL con token, key) nella mappa committata.
-- ❌ Usare MCP per dati che la mappa già contiene (è già la cache).
+- ❌ Printing every GameObject/guid of a scene. Claude does not need the guids, it needs the names.
+- ❌ `GetHierarchy(Depth: -1)` on a huge scene to "see everything".
+- ❌ `get_components` in a loop over hundreds of objects.
+- ❌ Copying sensitive string values (URLs with a token, keys) into the committed map.
+- ❌ Using MCP for data the map already holds (it is already the cache).
