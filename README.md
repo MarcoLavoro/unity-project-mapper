@@ -1,100 +1,104 @@
-<p align="center"><img src=".github/banner.svg" alt="unity-project-mapper: Usa e aggiorna la mappa di un progetto Unity" width="100%"></p>
+<p align="center"><img src=".github/banner.svg" alt="unity-project-mapper: Uses and updates the map of a Unity project" width="100%"></p>
+
+<p align="right"><b>English</b> · <a href="README.it.md">Italiano</a></p>
 
 # unity-project-mapper
 
-**Claude sa già dove sono scene, manager, prefab e ScriptableObject.** Legge una mappa breve del progetto Unity, apre solo la parte che gli serve e la aggiorna mentre lavora.
-
-> **In English:** keeps a small, indexed architecture map (`pmap/`) of a Unity project (scenes, managers, prefabs, ScriptableObjects, Inspector wiring) so Claude Code does not re-explore it every session. The skill is written in Italian.
+**Claude already knows where scenes, managers, prefabs and ScriptableObjects are.** It reads a short map of the Unity project, opens only the part it needs and updates it while it works.
 
 > [!IMPORTANT]
-> Questa skill **usa** la mappa. Per **crearla** serve anche [`unity-project-mapper-setup`](https://github.com/MarcoLavoro/unity-project-mapper-setup): installale insieme. Per progetti non Unity c'è [`project-mapper`](https://github.com/MarcoLavoro/project-mapper).
+> This skill **uses** the map. To **create** it you also need [`unity-project-mapper-setup`](https://github.com/MarcoLavoro/unity-project-mapper-setup): install them together. For non-Unity projects there is [`project-mapper`](https://github.com/MarcoLavoro/project-mapper).
 
-## Perché Unity ha una skill sua
+## Why Unity gets its own skill
 
-In Unity metà dell'architettura non è nel codice: sta nelle scene, nei prefab e nei campi collegati dall'Inspector. Leggere quei file a ogni sessione costa molto. La mappa tiene il risultato in poche righe:
+In Unity, half of the architecture isn't in the code: it's in scenes, prefabs and fields wired in the Inspector. Reading those files every session is expensive. The map keeps the result in a few lines:
 
 ```text
-Scena › Oggetto › Componente.campo
+Scene › Object › Component.field
 ```
 
-## Come funziona
+## How it works
 
 ```mermaid
 flowchart LR
-    A[Nuova sessione] --> B[INDEX.md]
-    B --> C[Solo il topic che serve]
-    C --> D[Lavoro su codice e scene]
-    D --> E{Zona non mappata?}
-    E -- sì --> F[Aggiunge quel topic]
+    A[New session] --> B[INDEX.md]
+    B --> C[Only the topic it needs]
+    C --> D[Work on code and scenes]
+    D --> E{Unmapped area?}
+    E -- yes --> F[Adds that topic]
     F --> B
 ```
 
-- **Un file per argomento.** Una scena critica o un sistema importante può averne uno suo.
-- **Copertura dichiarata.** ✅ esplorato, 🟡 in parte, ⬜ non ancora mappato (che non vuol dire «non esiste»).
-- **File corti.** Ogni file ha un tetto in caratteri. Un controllo facoltativo avvisa quando viene superato, e non blocca mai.
+- **One file per topic.** A critical scene or an important system can have its own.
+- **Declared coverage.** ✅ explored, 🟡 partly, ⬜ not mapped yet (which doesn't mean "doesn't exist").
+- **Short files.** Each file has a limit in characters. An optional check warns when it's exceeded, and never blocks.
 
-## In più per Unity
+## Unity extras
 
-| Funzione | Cosa fa |
+| Feature | What it does |
 |---|---|
-| Voci `🎮[RUNTIME]` | Segnalano ciò che si vede solo in Play: Claude prima fotografa lo stato, poi modifica |
-| Controllo prima del Play | Avvisa se l'Editor ha aperto un'altra copia del progetto, se gli script non sono stati ricompilati o se la scena non è quella attesa |
-| Lettura dall'Editor | Se hai un server MCP di Unity collegato, scene e collegamenti si leggono da lì e non dai file YAML |
+| `🎮[RUNTIME]` entries | Mark what only shows in Play mode: Claude captures the state first, then changes things |
+| Pre-Play check | Warns if the Editor has another copy of the project open, if scripts weren't recompiled, or if the scene isn't the expected one |
+| Reading from the Editor | If a Unity MCP server is connected, scenes and wiring are read from there instead of from the YAML files |
 
-Sono tutte facoltative.
+All of them are optional.
 
-## Installazione
+## Installation
 
-Servono tutte e due le skill, una accanto all'altra. I comandi sono gli stessi su Windows (PowerShell), macOS e Linux:
+You need both skills, side by side. The commands are the same on Windows (PowerShell), macOS and Linux:
 
 ```bash
 git clone https://github.com/MarcoLavoro/unity-project-mapper "$HOME/.claude/skills/unity-project-mapper"
 git clone https://github.com/MarcoLavoro/unity-project-mapper-setup "$HOME/.claude/skills/unity-project-mapper-setup"
 ```
 
-Poi apri una sessione nuova di Claude Code. Per averla in un solo progetto, usa `.claude/skills/` dentro il progetto al posto di `$HOME/.claude/skills/`.
+Then open a new Claude Code session. To have it in one project only, use `.claude/skills/` inside the project instead of `$HOME/.claude/skills/`.
 
-Per aggiornarla: `git -C "$HOME/.claude/skills/unity-project-mapper" pull`. Il nome della cartella deve restare `unity-project-mapper`.
+To update it: `git -C "$HOME/.claude/skills/unity-project-mapper" pull`. The folder must keep the name `unity-project-mapper`.
 
-## Come si usa
+> [!NOTE]
+> The skill's own texts are in Italian. The `/unity-project-mapper` command works whatever language you write in; the English phrases below have not been tested.
 
-Dopo aver creato la mappa con `unity-project-mapper-setup`:
+## How to use it
 
-- «leggi INDEX e continua»
-- «questa area non è mappata»
-- «aggiorna la mappa»
-- «prepara la consegna»: a fine sessione scrive cosa è fatto, cosa manca e da dove ripartire
+Once `unity-project-mapper-setup` has created the map:
 
-## Cosa c'è dentro
+- "read INDEX and continue"
+- "this area isn't mapped"
+- "update the map"
+- "prepare the handoff": at the end of a session it writes what's done, what's missing and where to pick up
 
-| Cartella | Contenuto |
+## What's inside
+
+| Folder | Contents |
 |---|---|
-| [`SKILL.md`](SKILL.md) | Le regole e la tabella «cosa fare, cosa aprire» |
-| [`references/`](references) | Come esplorare un progetto Unity, far crescere e potare la mappa, usare MCP |
-| [`assets/`](assets) | I modelli dei file, il controllo delle dimensioni e quello prima del Play |
+| [`SKILL.md`](SKILL.md) | The rules and the "what to do, what to open" table |
+| [`references/`](references) | How to explore a Unity project, grow and prune the map, use MCP |
+| [`assets/`](assets) | File templates, the size check and the pre-Play check |
 
-## Requisiti e limiti
+## Requirements and limits
 
-- La skill non ha dipendenze. Il controllo delle dimensioni richiede Windows PowerShell 5.1 oppure bash, quello prima del Play solo PowerShell.
-- Il server MCP incluso nell'Editor (`com.unity.ai.assistant`) è stato deprecato da Unity a favore del suo CLI. La skill funziona anche senza MCP.
-- Il controllo prima del Play legge file interni di Unity non documentati: se cambiano formato, tace.
-- Questa versione non è ancora stata provata con un Editor reale, né su macOS e Linux.
+- The skill has no dependencies. The size check needs Windows PowerShell 5.1 or bash, the pre-Play check needs PowerShell.
+- The map templates are in Italian.
+- Unity has deprecated the MCP server bundled with the Editor (`com.unity.ai.assistant`) in favour of its CLI. The skill also works without MCP.
+- The pre-Play check reads undocumented internal Unity files: if their format changes, it stays silent.
+- This version hasn't been tested with a real Editor yet, nor on macOS or Linux.
 
-## Le altre skill
+## The other skills
 
-| Skill | Cosa fa |
+| Skill | What it does |
 |---|---|
-| [`cleanup-discipline`](https://github.com/MarcoLavoro/cleanup-discipline) | Pulizia di fine lavoro e controllo dei segreti nei commit |
-| [`precision`](https://github.com/MarcoLavoro/precision) | Una fonte per ogni dato, niente «funziona» senza averlo eseguito |
-| [`project-mapper`](https://github.com/MarcoLavoro/project-mapper) | Usa e aggiorna la mappa di un progetto |
-| [`project-mapper-setup`](https://github.com/MarcoLavoro/project-mapper-setup) | Crea la mappa di un progetto |
-| [`unity-project-mapper-setup`](https://github.com/MarcoLavoro/unity-project-mapper-setup) | Crea la mappa di un progetto Unity |
-| [`doc-distiller`](https://github.com/MarcoLavoro/doc-distiller) | Da PDF, Word, Excel e immagini a specifiche con le fonti |
-| [`workflow-audit`](https://github.com/MarcoLavoro/workflow-audit) | Misura dove finiscono i token nelle sessioni |
-| [`workflow-principles`](https://github.com/MarcoLavoro/workflow-principles) | Dodici regole per impostare il lavoro |
+| [`cleanup-discipline`](https://github.com/MarcoLavoro/cleanup-discipline) | End-of-task cleanup and a secret check on commits |
+| [`precision`](https://github.com/MarcoLavoro/precision) | A source for every fact, no "it works" without running it |
+| [`project-mapper`](https://github.com/MarcoLavoro/project-mapper) | Uses and updates the map of a project |
+| [`project-mapper-setup`](https://github.com/MarcoLavoro/project-mapper-setup) | Creates the map of a project |
+| [`unity-project-mapper-setup`](https://github.com/MarcoLavoro/unity-project-mapper-setup) | Creates the map of a Unity project |
+| [`doc-distiller`](https://github.com/MarcoLavoro/doc-distiller) | From PDF, Word, Excel and images to specs with their sources |
+| [`workflow-audit`](https://github.com/MarcoLavoro/workflow-audit) | Measures where the tokens go in your sessions |
+| [`workflow-principles`](https://github.com/MarcoLavoro/workflow-principles) | Twelve rules for setting up your work |
 
-## Licenza
+## License
 
-Copyright (c) 2026 MarcoLavoro. [PolyForm Strict 1.0.0](LICENSE.md): puoi usare la skill per scopi non commerciali. Non puoi ridistribuirla, modificarla né crearne opere derivate.
+Copyright (c) 2026 MarcoLavoro. [PolyForm Strict 1.0.0](LICENSE.md): you may use the skill for noncommercial purposes. You may not redistribute it, modify it or create derivative works.
 
-Progetto indipendente, non affiliato a Unity Technologies. «Unity» è un marchio dei rispettivi titolari.
+Independent project, not affiliated with Unity Technologies. "Unity" is a trademark of its respective owners.

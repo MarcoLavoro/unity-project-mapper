@@ -1,19 +1,19 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 340" width="1280" height="340" role="img">
-<title>unity-project-mapper: Scene, manager e prefab: Claude sa già dove sono.</title>
+<title>unity-project-mapper: Scenes, managers and prefabs: Claude knows where they are.</title>
 <rect width="1280" height="340" rx="18" fill="#14171f"/>
 <rect x="800" y="40" width="432" height="260" rx="14" fill="#1c212c" stroke="#323a4a" stroke-width="2" />
-<text x="64" y="92" font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="20" font-weight="600" fill="#6cb2f5" text-anchor="start">Skill per Claude Code</text>
+<text x="64" y="92" font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="20" font-weight="600" fill="#6cb2f5" text-anchor="start">A skill for Claude Code</text>
 <text x="62" y="168" font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="60" font-weight="700" fill="#f2f0ea" text-anchor="start">unity-project-mapper</text>
-<text x="64" y="222" font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="27" font-weight="400" fill="#a3abba" text-anchor="start">Scene, manager e prefab:</text>
-<text x="64" y="258" font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="27" font-weight="400" fill="#a3abba" text-anchor="start">Claude sa già dove sono.</text>
+<text x="64" y="222" font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="27" font-weight="400" fill="#a3abba" text-anchor="start">Scenes, managers and prefabs:</text>
+<text x="64" y="258" font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="27" font-weight="400" fill="#a3abba" text-anchor="start">Claude knows where they are.</text>
 <rect x="834" y="64" width="150" height="36" rx="6" fill="#6cb2f5" stroke="none" stroke-width="2" />
 <text x="909" y="88" font-family="Consolas, 'SF Mono', Menlo, 'DejaVu Sans Mono', monospace" font-size="18" font-weight="700" fill="#14171f" text-anchor="middle">INDEX.md</text>
 <path d="M856 100 V132 h30" fill="none" stroke="#323a4a" stroke-width="2" />
 <rect x="890" y="121" width="22" height="22" rx="5" fill="#6cb2f5" stroke="none" stroke-width="2" />
-<text x="928" y="138" font-family="Consolas, 'SF Mono', Menlo, 'DejaVu Sans Mono', monospace" font-size="18" font-weight="400" fill="#f2f0ea" text-anchor="start">scene</text>
+<text x="928" y="138" font-family="Consolas, 'SF Mono', Menlo, 'DejaVu Sans Mono', monospace" font-size="18" font-weight="400" fill="#f2f0ea" text-anchor="start">scenes</text>
 <path d="M856 100 V172 h30" fill="none" stroke="#323a4a" stroke-width="2" />
 <rect x="890" y="161" width="22" height="22" rx="5" fill="#6cb2f5" stroke="none" stroke-width="2" />
-<text x="928" y="178" font-family="Consolas, 'SF Mono', Menlo, 'DejaVu Sans Mono', monospace" font-size="18" font-weight="400" fill="#f2f0ea" text-anchor="start">manager</text>
+<text x="928" y="178" font-family="Consolas, 'SF Mono', Menlo, 'DejaVu Sans Mono', monospace" font-size="18" font-weight="400" fill="#f2f0ea" text-anchor="start">managers</text>
 <path d="M856 100 V212 h30" fill="none" stroke="#323a4a" stroke-width="2" />
 <rect x="890" y="201" width="22" height="22" rx="5" fill="none" stroke="#6cb2f5" stroke-width="2" />
 <rect x="890" y="201" width="11" height="22" rx="5" fill="#6cb2f5" stroke="none" stroke-width="2" />
