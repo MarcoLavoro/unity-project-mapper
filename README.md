@@ -57,7 +57,7 @@ Then open a new Claude Code session. To have it in one project only, use `.claud
 To update it: `git -C "$HOME/.claude/skills/unity-project-mapper" pull`. The folder must keep the name `unity-project-mapper`.
 
 > [!NOTE]
-> The skill's instructions are in English; Claude answers in the language you write in. The phrases below have not been tested in a real session.
+> The skill's instructions are in English; Claude answers in the language you write in. The phrases below have not been tested one by one: the tests used other requests, in Italian ([see the results](#tests)).
 
 ## How to use it
 
@@ -67,6 +67,25 @@ Once `unity-project-mapper-setup` has created the map:
 - "this area isn't mapped"
 - "update the map"
 - "prepare the handoff": at the end of a session it writes what's done, what's missing and where to pick up
+
+## Tests
+
+**First request**, on a made-up Unity project: a question about an area the map doesn't cover yet.
+
+| What Claude did | Without the skill | With the skill |
+|---|---|---|
+| Answered the question | 3 out of 3 | 3 out of 3 |
+| Saved the answer in the map, as a new topic | 0 out of 3 | **3 out of 3** |
+| Updated the index, the status and the change log | 0 out of 3 | **3 out of 3** |
+
+The first time costs about twice as much, because Claude also writes the topic. The next session finds it already there.
+
+**Second request, where it didn't help:** fix a power-up that lasts too long. The skill has a rule for this, "observe in Play first, then change", but it **never started (0 out of 3)**. With and without it, Claude changed the code straight away and said it hadn't tried it in Play. For this kind of bug, call it by name: `/unity-project-mapper`. That was not tested.
+
+**Does it start by itself?** 3 times out of 3 in the first request, 0 out of 3 in the second.
+
+> [!NOTE]
+> These tests are small on purpose, so as not to burn tokens: 3 runs with the skill and 3 without for each case, with Sonnet, on made-up projects and requests in Italian. They are a hint, not proof. The scores came from an automatic judge and were then checked against the answers and the files. Claude had no terminal in these runs and the Unity Editor was not involved. Run on 29 December 2026 with Claude Code 2.1.358 on Windows.
 
 ## What's inside
 

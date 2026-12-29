@@ -65,6 +65,25 @@ Dopo aver creato la mappa con `unity-project-mapper-setup`:
 - «aggiorna la mappa»
 - «prepara la consegna»: a fine sessione scrive cosa è fatto, cosa manca e da dove ripartire
 
+## Prove
+
+**Prima richiesta**, su un progetto Unity inventato: una domanda su una parte che la mappa non copre ancora.
+
+| Cosa ha fatto Claude | Senza skill | Con la skill |
+|---|---|---|
+| Ha risposto alla domanda | 3 su 3 | 3 su 3 |
+| Ha salvato la risposta nella mappa, come nuovo argomento | 0 su 3 | **3 su 3** |
+| Ha aggiornato indice, stato e registro delle modifiche | 0 su 3 | **3 su 3** |
+
+La prima volta consuma circa il doppio, perché Claude scrive anche l'argomento. La sessione dopo lo trova già pronto.
+
+**Seconda richiesta, dove non è servita:** correggere un power-up che dura troppo. La skill ha una regola apposta, «prima osservare in Play, poi modificare», ma **non è mai partita (0 su 3)**. Con e senza, Claude ha modificato subito il codice e ha detto di non averlo provato in Play. Per questo tipo di errori chiamala per nome: `/unity-project-mapper`. Così non è stata provata.
+
+**Parte da sola?** 3 volte su 3 nella prima richiesta, 0 su 3 nella seconda.
+
+> [!NOTE]
+> Le prove sono piccole apposta, per non sprecare token: 3 con la skill e 3 senza per ogni caso, con Sonnet, su progetti e richieste inventati in italiano. Sono un indizio, non una dimostrazione. I voti li ha dati un giudice automatico, poi sono stati ricontrollati sulle risposte e sui file. In queste prove Claude non aveva il terminale e l'Editor di Unity non è stato usato. Fatte il 29 dicembre 2026 con Claude Code 2.1.358 su Windows.
+
 ## Cosa c'è dentro
 
 | Cartella | Contenuto |
